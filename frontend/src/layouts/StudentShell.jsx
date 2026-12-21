@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   AcademicCapIcon,
@@ -6,37 +6,124 @@ import {
   ArrowRightStartOnRectangleIcon,
   Bars3Icon,
   BellIcon,
+  BookmarkIcon,
   BriefcaseIcon,
+  ClipboardDocumentCheckIcon,
   HomeIcon,
   UserCircleIcon,
-  UserIcon,
 } from "@heroicons/react/24/outline";
 import { PrashikshanLogo } from "../components/brand/PrashikshanLogo";
+import { Button, Dialog, EmptyState } from "../components/ui";
+import apiClient from "../lib/apiClient";
 import { useAuth } from "../lib/authContext";
 import { NavDrawer } from "./NavDrawer";
 
 const NAV_ITEMS = [
-  { name: "Overview", path: "/dashboard", icon: HomeIcon },
-  { name: "Opportunities", path: "/projects", icon: BriefcaseIcon },
-  { name: "Recommendations", path: "/student/recommend", icon: AdjustmentsHorizontalIcon },
-  { name: "Learning & Tests", path: "/student/gemini", icon: AcademicCapIcon },
-  { name: "Public Profile", path: "/student/view", icon: UserIcon },
-  { name: "Profile & Resume", path: "/student/profile", icon: UserCircleIcon },
+  { name: "Dashboard", path: "/dashboard", icon: HomeIcon },
+  {
+    name: "Opportunities",
+    path: "/student/opportunities",
+    aliases: ["/projects"],
+    prefix: "/student/opportunities",
+    icon: BriefcaseIcon,
+  },
+  {
+    name: "Applications",
+    path: "/student/applications",
+    icon: ClipboardDocumentCheckIcon,
+  },
+  { name: "Saved", path: "/student/saved", icon: BookmarkIcon },
+  {
+    name: "Recommendations",
+    path: "/recommendations",
+    aliases: ["/student/recommend"],
+    icon: AdjustmentsHorizontalIcon,
+  },
+  {
+    name: "Learning & Tests",
+    path: "/learning",
+    aliases: ["/student/gemini", "/gemini-hub"],
+    icon: AcademicCapIcon,
+  },
+  {
+    name: "Profile & Resume",
+    path: "/student/profile",
+    aliases: ["/dashboard/profile", "/student/view"],
+    icon: UserCircleIcon,
+  },
 ];
+
+function isNavItemActive(item, pathname) {
+  if (pathname === item.path) return true;
+  if (item.aliases?.includes(pathname)) return true;
+  if (item.prefix && pathname.startsWith(`${item.prefix}/`)) return true;
+  return false;
+}
 
 export default function StudentShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCountState, setUnreadCountState] = useState(null);
+  const [notifLoading, setNotifLoading] = useState(false);
+
+  const loadNotifications = useCallback(async () => {
+    setNotifLoading(true);
+    try {
+      const { data } = await apiClient.get("/notifications");
+      const list = Array.isArray(data?.items)
+        ? data.items
+        : Array.isArray(data?.notifications)
+        ? data.notifications
+        : [];
+      setNotifications(list);
+      setUnreadCountState(
+        typeof data?.unreadCount === "number"
+          ? data.unreadCount
+          : list.filter((n) => !n.readAt).length
+      );
+    } catch {
+      // Non-blocking in header
+    } finally {
+      setNotifLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
+
+  async function handleMarkRead(id) {
+    try {
+      await apiClient.patch(`/notifications/${id}/read`);
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.id === id ? { ...n, readAt: new Date().toISOString() } : n
+        )
+      );
+      setUnreadCountState((prev) =>
+        typeof prev === "number" ? Math.max(0, prev - 1) : null
+      );
+    } catch {
+      // Ignore transient error
+    }
+  }
 
   async function handleLogout() {
     await logout();
     navigate("/login", { replace: true });
   }
 
+  const unreadCount =
+    typeof unreadCountState === "number"
+      ? unreadCountState
+      : notifications.filter((n) => !n.readAt).length;
   const activeItem =
-    NAV_ITEMS.find((item) => location.pathname === item.path) || NAV_ITEMS[0];
+    NAV_ITEMS.find((item) => isNavItemActive(item, location.pathname)) ||
+    NAV_ITEMS[0];
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#182230]">
@@ -54,7 +141,7 @@ export default function StudentShell() {
           <nav aria-label="Student navigation" className="flex-1 space-y-1 p-3">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.path;
+              const isActive = isNavItemActive(item, location.pathname);
               return (
                 <Link
                   key={item.path}
@@ -85,7 +172,7 @@ export default function StudentShell() {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex min-h-9 w-full items-center justify-center gap-2 rounded-[6px] border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#182230] ui-transition hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#B91C1C]"
+              className="flex min-h-9 w-full items-center justify-center gap-2 rounded-[6px] border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#182230] ui-transition hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
             >
               <ArrowRightStartOnRectangleIcon
                 className="h-4 w-4"
@@ -116,13 +203,26 @@ export default function StudentShell() {
             </div>
 
             <div className="flex items-center gap-2">
-              <Link
-                to="/dashboard"
-                aria-label="Notifications"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC] hover:text-[#182230]"
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(true);
+                  loadNotifications();
+                }}
+                aria-label={
+                  unreadCount > 0
+                    ? `Notifications (${unreadCount} unread)`
+                    : "Notifications"
+                }
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC] hover:text-[#182230]"
               >
                 <BellIcon className="h-4 w-4" aria-hidden="true" />
-              </Link>
+                {unreadCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2457D6] px-1 tabular-nums text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </button>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -145,7 +245,7 @@ export default function StudentShell() {
             <nav aria-label="Student mobile navigation" className="space-y-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path;
+                const isActive = isNavItemActive(item, location.pathname);
                 return (
                   <Link
                     key={item.path}
@@ -178,6 +278,53 @@ export default function StudentShell() {
               </button>
             </div>
           </NavDrawer>
+
+          <Dialog
+            open={notifOpen}
+            onClose={() => setNotifOpen(false)}
+            title="Notifications"
+            description="Application updates and platform alerts"
+          >
+            {notifLoading ? (
+              <p className="text-sm text-[#475569]">Loading notifications...</p>
+            ) : notifications.length === 0 ? (
+              <EmptyState
+                icon={BellIcon}
+                title="No notifications yet"
+                description="Status changes on your applications will appear here."
+              />
+            ) : (
+              <ul className="divide-y divide-[#E2E8F0]">
+                {notifications.map((item) => (
+                  <li key={item.id} className="py-3 first:pt-0 last:pb-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#182230]">
+                          {item.title}
+                        </p>
+                        {item.body ? (
+                          <p className="mt-0.5 text-xs text-[#475569]">
+                            {item.body}
+                          </p>
+                        ) : null}
+                      </div>
+                      {!item.readAt ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => handleMarkRead(item.id)}
+                        >
+                          Mark read
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-[#64748B]">Read</span>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Dialog>
 
           <main className="min-w-0 flex-1 p-4 sm:p-6">
             <Outlet />

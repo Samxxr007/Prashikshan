@@ -1,9 +1,56 @@
 import { opportunities } from "../config/firebase.js";
 
+function docToOpp(doc) {
+  if (!doc || !doc.exists) return null;
+  return { id: doc.id, ...doc.data() };
+}
+
+export async function create(opportunity) {
+  await opportunities.doc(opportunity.id).set(opportunity);
+  return opportunity;
+}
+
+export async function update(opportunityId, fields) {
+  const now = new Date().toISOString();
+  await opportunities.doc(opportunityId).update({
+    ...fields,
+    updatedAt: now,
+  });
+  return findById(opportunityId);
+}
+
 export async function findById(opportunityId) {
   const doc = await opportunities.doc(opportunityId).get();
-  if (!doc.exists) return null;
-  return { id: doc.id, ...doc.data() };
+  return docToOpp(doc);
+}
+
+export async function findByIds(ids = []) {
+  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+  if (uniqueIds.length === 0) return new Map();
+  const docs = await Promise.all(uniqueIds.map((id) => opportunities.doc(id).get()));
+  const map = new Map();
+  for (const doc of docs) {
+    if (doc.exists) {
+      map.set(doc.id, { id: doc.id, ...doc.data() });
+    }
+  }
+  return map;
+}
+
+export async function listPublishedApproved() {
+  const snap = await opportunities
+    .where("status", "==", "published")
+    .where("moderationStatus", "==", "approved")
+    .orderBy("createdAt", "desc")
+    .get();
+  return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+}
+
+export async function listAll() {
+  const snap = await opportunities.get();
+  const list = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  list.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return list;
 }
 
 export async function findByCompanyId(companyId) {
@@ -39,7 +86,12 @@ export async function countAll() {
 }
 
 export default {
+  create,
+  update,
   findById,
+  findByIds,
+  listPublishedApproved,
+  listAll,
   findByCompanyId,
   countByCompanyId,
   countAll,

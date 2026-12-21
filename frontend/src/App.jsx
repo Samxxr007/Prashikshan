@@ -11,11 +11,13 @@ import ResetPassword from "./features/auth/ResetPassword";
 import DesignConceptsPage from "./features/design-concepts/DesignConceptsPage";
 
 import StudentLayout from "./layouts/StudentLayout";
-import Dashboard from "./pages/Dashboard";
-import StudentProfile from "./pages/StudentProfile";
-import ViewStudentProfile from "./pages/ViewStudentProfile";
+import StudentDashboard from "./features/student/StudentDashboard";
+import OpportunityExplorer from "./features/student/OpportunityExplorer";
+import OpportunityDetailPage from "./features/student/OpportunityDetailPage";
+import MyApplications from "./features/student/MyApplications";
+import SavedOpportunities from "./features/student/SavedOpportunities";
+import StudentProfile from "./features/student/StudentProfile";
 import Recommendations from "./pages/Recommendations";
-import ViewProjects from "./pages/ViewProjects";
 import GeminiHub from "./pages/GeminiHub";
 
 import IndustryLayout from "./layouts/IndustryLayout";
@@ -36,77 +38,87 @@ export default function App() {
     <ToastProvider>
       <AuthProvider>
         <Routes>
-        {/* Public Auth & Design Concepts Routes */}
-        <Route path="/" element={<Login />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/design-concepts" element={<DesignConceptsPage />} />
+          {/* Public Auth & Design Concepts Routes */}
+          <Route path="/" element={<Login />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/design-concepts" element={<DesignConceptsPage />} />
 
-        {/* Student Routes */}
-        <Route element={<ProtectedRoute />}>
-          <Route element={<RoleRoute allowedRoles={["student"]} />}>
-            <Route element={<StudentLayout />}>
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route
-                path="/dashboard/*"
-                element={<Navigate to="/dashboard" replace />}
-              />
-              <Route path="/student/profile" element={<StudentProfile />} />
-              <Route path="/student/view" element={<ViewStudentProfile />} />
-              <Route
-                path="/student/view/:email"
-                element={<ViewStudentProfile />}
-              />
-              <Route path="/student/recommend" element={<Recommendations />} />
-              <Route path="/recommendations" element={<Recommendations />} />
-              <Route path="/student/gemini" element={<GeminiHub />} />
-              <Route path="/gemini-hub" element={<GeminiHub />} />
-              <Route path="/learning" element={<GeminiHub />} />
-              <Route path="/projects" element={<ViewProjects />} />
+          {/* Student Routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<RoleRoute allowedRoles={["student"]} />}>
+              <Route element={<StudentLayout />}>
+                <Route path="/dashboard" element={<StudentDashboard />} />
+                <Route path="/dashboard/profile" element={<StudentProfile />} />
+                <Route
+                  path="/dashboard/*"
+                  element={<Navigate to="/dashboard" replace />}
+                />
+                <Route path="/student/profile" element={<StudentProfile />} />
+                <Route
+                  path="/student/view"
+                  element={<Navigate to="/student/profile" replace />}
+                />
+                <Route
+                  path="/student/opportunities"
+                  element={<OpportunityExplorer />}
+                />
+                <Route
+                  path="/student/opportunities/:id"
+                  element={<OpportunityDetailPage />}
+                />
+                <Route path="/projects" element={<OpportunityExplorer />} />
+                <Route
+                  path="/student/applications"
+                  element={<MyApplications />}
+                />
+                <Route path="/student/saved" element={<SavedOpportunities />} />
+                <Route path="/student/recommend" element={<Recommendations />} />
+                <Route path="/recommendations" element={<Recommendations />} />
+                <Route path="/student/gemini" element={<GeminiHub />} />
+                <Route path="/gemini-hub" element={<GeminiHub />} />
+                <Route path="/learning" element={<GeminiHub />} />
+              </Route>
+            </Route>
+
+            {/* Industry Routes */}
+            <Route element={<RoleRoute allowedRoles={["industry"]} />}>
+              <Route element={<IndustryLayout />}>
+                <Route
+                  path="/industry/dashboard"
+                  element={<IndustryDashboard />}
+                />
+                <Route path="/industry/project" element={<PostProject />} />
+                <Route path="/industry/profile" element={<IndustryProfile />} />
+                <Route path="/industry/view" element={<IndustryDashboard />} />
+                <Route path="/industry/students" element={<Students />} />
+                <Route path="/industry/view/:email" element={<Students />} />
+                <Route path="/industry/companies" element={<AdminCompanies />} />
+                <Route
+                  path="/industry/*"
+                  element={<Navigate to="/industry/dashboard" replace />}
+                />
+              </Route>
+            </Route>
+
+            {/* Admin Routes */}
+            <Route element={<RoleRoute allowedRoles={["admin"]} />}>
+              <Route element={<AdminLayout />}>
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/students" element={<AdminDashboard />} />
+                <Route path="/admin/projects" element={<AdminProjects />} />
+                <Route path="/admin/companies" element={<AdminCompanies />} />
+                <Route path="/admin/reports" element={<AdminReports />} />
+                <Route path="/admin/settings" element={<AdminSettings />} />
+                <Route
+                  path="/admin/*"
+                  element={<Navigate to="/admin" replace />}
+                />
+              </Route>
             </Route>
           </Route>
-
-          {/* Industry Routes */}
-          <Route element={<RoleRoute allowedRoles={["industry"]} />}>
-            <Route element={<IndustryLayout />}>
-              <Route
-                path="/industry/dashboard"
-                element={<IndustryDashboard />}
-              />
-              <Route path="/industry/project" element={<PostProject />} />
-              <Route path="/industry/profile" element={<IndustryProfile />} />
-              <Route path="/industry/view" element={<ViewProjects />} />
-              <Route path="/industry/students" element={<Students />} />
-              <Route
-                path="/industry/view/:email"
-                element={<ViewStudentProfile />}
-              />
-              <Route path="/industry/companies" element={<AdminCompanies />} />
-              <Route
-                path="/industry/*"
-                element={<Navigate to="/industry/dashboard" replace />}
-              />
-            </Route>
-          </Route>
-
-          {/* Admin Routes */}
-          <Route element={<RoleRoute allowedRoles={["admin"]} />}>
-            <Route element={<AdminLayout />}>
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/admin/students" element={<AdminDashboard />} />
-              <Route path="/admin/projects" element={<AdminProjects />} />
-              <Route path="/admin/companies" element={<AdminCompanies />} />
-              <Route path="/admin/reports" element={<AdminReports />} />
-              <Route path="/admin/settings" element={<AdminSettings />} />
-              <Route
-                path="/admin/*"
-                element={<Navigate to="/admin" replace />}
-              />
-            </Route>
-          </Route>
-        </Route>
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/login" replace />} />

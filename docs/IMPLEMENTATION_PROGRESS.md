@@ -10,9 +10,9 @@
 | Phase | Title | Status | Gate Outcome | Commit Ref |
 | --- | --- | --- | --- | --- |
 | Phase 0 | Repository Audit & Baseline Assessment | **COMPLETE** | Audit, `SPEC.md`, and `IMPLEMENTATION_PLAN.md` verified; baseline lint/build/emulator readiness documented | `1066cf2` (baseline) |
-| Phase 1 | Security, Authentication & Database Integrity | **COMPLETE (Gate Passed)** | Milestones 1A–1D complete; `27/27` backend Vitest+Supertest tests in Firestore Emulator, `8/8` frontend tests, `0` lint errors, `vite build` pass, `docs/MIGRATION_REPORT.md` verified | `Pending Phase 1 commit` |
-| Phase 2 | Visual Prototypes & Design System | **COMPLETE (Gate Passed)** | Milestones 2A–2B complete; 3 design concepts (`24` screenshots at `1440px`/`390px`, `39/39` Playwright overflow/error checks pass), `ADR-005` Civic Ledger selected, shared `components/ui/` + role shells + auth alignment, `16/16` frontend tests, `0` lint errors, `0` `modern-web-guidance@1.0.5` findings | Pending Phase 2 commit |
-| Phase 3 | Student Portal | Not Started | — | — |
+| Phase 1 | Security, Authentication & Database Integrity | **COMPLETE (Gate Passed)** | Milestones 1A–1D complete; `27/27` backend Vitest+Supertest tests in Firestore Emulator, `8/8` frontend tests, `0` lint errors, `vite build` pass, `docs/MIGRATION_REPORT.md` verified | `c360b8c` |
+| Phase 2 | Visual Prototypes & Design System | **COMPLETE (Gate Passed)** | Milestones 2A–2B complete; 3 design concepts (`24` screenshots at `1440px`/`390px`, `39/39` Playwright overflow/error checks pass), `ADR-005` Civic Ledger selected, shared `components/ui/` + role shells + auth alignment, `16/16` frontend tests, `0` lint errors, `0` `modern-web-guidance@1.0.5` findings | `22a966e` |
+| Phase 3 | Student Portal | **COMPLETE (Gate Passed)** | `30/30` backend Vitest tests (Firestore Emulator), `21/21` frontend Vitest tests, Playwright Student E2E (`frontend/e2e/student-portal.spec.js`), `0` ESLint errors, `0` legacy-scan findings, 5-viewport responsive check (`360px`–`1440px`) + `docs/screenshots/phase3/` | Pending Phase 3 commit |
 | Phase 4 | Industry Portal | Not Started | — | — |
 | Phase 5 | Admin Portal | Not Started | — | — |
 | Phase 6 | Learning Workspace, AI Service Layer, Assessments & Recommendations | Not Started | — | — |
@@ -87,3 +87,26 @@
   - `npm run build --prefix frontend`: passing.
   - `npm run scan:legacy --prefix frontend` (`modern-web-guidance@1.0.5`): `0` findings across `63` scanned files.
   - `node frontend/e2e/capture-concepts.mjs`: `39/39` checks passing (`0` errors, `0` horizontal overflow).
+
+---
+
+## Phase 3 Summary (Complete — Gate Passed)
+
+### Backend — Student Portal Domain, Transactions & Notifications
+- Added canonical skill normalization and matching utility (`backend/src/utils/skillMatcher.js`) and Zod validation (`backend/src/validation/opportunitySchemas.js`, `applicationSchemas.js`).
+- Implemented layered repositories, services, controllers, and routes for opportunities (`opportunityRepo.js`, `opportunityService.js`, `opportunityController.js`, `opportunityRoutes.js`), applications (`applicationRepo.js`, `applicationService.js`, `applicationController.js`, `applicationRoutes.js`), saved opportunities (`savedOpportunityRepo.js`, `savedOpportunityService.js`, `savedOpportunityController.js`, `savedOpportunityRoutes.js`), student dashboard (`studentDashboardService.js`), and notifications (`notificationRepo.js`, `notificationService.js`, `notificationController.js`, `notificationRoutes.js`) plus `learningRoadmapRepo.js` and updated `studentProfileService.js` / `app.js`.
+- Enforced transactional `POST /api/opportunities/:id/apply` (published + approved + non-expired + duplicate prevention + atomic `applicantCount` increment) and `PATCH /api/applications/:id/withdraw` state-machine validation (`Submitted`/`Under review`/`Shortlisted` -> `Withdrawn`).
+
+### Frontend — Student Workspace & Responsive Views
+- Built `frontend/src/features/student/*`:
+  - `StudentDashboard.jsx`: real dashboard counts, profile completion guidance, recent applications, and quick navigation.
+  - `OpportunityExplorer.jsx`, `OpportunityDetailPanel.jsx`, and `OpportunityDetailPage.jsx`: search, `type`/`workMode`/`skill`/`openOnly` filters, sort, pagination, bookmark toggle, desktop split-pane detail view, and dedicated mobile detail route.
+  - `MyApplications.jsx` & `SavedOpportunities.jsx`: full lifecycle status pills and native `<dialog>` (`ConfirmDialog`) withdraw confirmation.
+  - `StudentProfile.jsx` & `studentUtils.js`: clear separation between **Self-reported skills** and **Platform-assessed skills** (`unverified_legacy` vs `platform_assessed`), privacy toggles (`profileVisibility`, `showEmailToIndustry`, `showResumeToApplicantsOnly`), and magic-byte validated PDF/DOCX resume upload/download/remove.
+- Removed legacy student pages and unused `frontend/src/components/Layout.jsx` dependencies from `App.jsx` routing.
+
+### Phase 3 Gate Verification
+- **Backend Automated Tests (`firebase emulators:exec --only firestore`):** `30/30` Vitest + Supertest tests passing (`tests/integration/studentPortal.test.js`, `tests/security/authSecurity.test.js`, `tests/integration/migrationIdempotency.test.js`, `tests/unit/resumeValidation.test.js`).
+- **Frontend Automated Tests:** `21/21` Vitest + Testing Library tests passing (`src/__tests__/studentPortal.test.jsx`, `uiPrimitives.test.jsx`, `auth.test.jsx`).
+- **Playwright Student E2E & Responsive Inspection:** `frontend/e2e/student-portal.spec.js` (via `frontend/e2e/run-student-e2e.mjs`) passed end-to-end across `360px`, `390px`, `768px`, `1024px`, and `1440px` (`0` overflow, `0` console/page errors); screenshots saved in `docs/screenshots/phase3/` (`student-dashboard-desktop.png`, `student-explorer-desktop.png`, `student-explorer-mobile-360.png`, `student-profile-desktop.png`).
+- **Lint, Legacy Scan & Build:** `0` ESLint errors (backend & frontend), `0` `modern-web-guidance@1.0.5` legacy-scan findings, and clean `vite build`.

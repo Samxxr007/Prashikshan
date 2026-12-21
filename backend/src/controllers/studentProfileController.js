@@ -1,4 +1,5 @@
 import * as studentProfileService from "../services/studentProfileService.js";
+import * as studentDashboardService from "../services/studentDashboardService.js";
 import * as resumeService from "../services/resumeService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
@@ -13,7 +14,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
 });
 
 export const getDashboard = asyncHandler(async (req, res) => {
-  const dashboard = await studentProfileService.getDashboard(req.user.id);
+  const dashboard = await studentDashboardService.getDashboard(req.user.id);
   res.status(200).json(dashboard);
 });
 
