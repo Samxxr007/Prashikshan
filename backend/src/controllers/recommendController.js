@@ -1,35 +1,62 @@
-import { studentProfiles, projects } from "../firebase.js";
+import { studentProfiles, opportunities } from "../config/firebase.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { normalizeSkillName } from "../utils/slugify.js";
 
-export const getRecommendations = async (req, res) => {
-  try {
-    const snap = await studentProfiles.doc(req.user.email).get();
-    if (!snap.exists) return res.json([]);
-
-    const student = snap.data();
-    const studentSkills = (student.skills || []).map(s => s.toLowerCase());
-
-    const projSnap = await projects.get();
-    const allProjects = projSnap.docs.map((d) => d.data());
-
-    // Calculate score based on matching skills
-    const recommendations = allProjects.map(project => {
-      const required = (project.requiredSkills || []).map(s => s.toLowerCase());
-
-      if (required.length === 0) return { project, score: 0 };
-
-      const matchCount = required.filter(skill => studentSkills.includes(skill)).length;
-      const score = (matchCount / required.length) * 100;
-
-      return { project, score: Math.round(score) };
-    });
-
-    // Filter projects with non-zero score and sort by score descending
-    const filtered = recommendations
-      .filter(item => item.score > 0)
-      .sort((a, b) => b.score - a.score);
-
-    res.json(filtered);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+export const getRecommendations = asyncHandler(async (req, res) => {
+  const profileSnap = await studentProfiles.doc(req.user.id).get();
+  if (!profileSnap.exists) {
+    return res.status(200).json([]);
   }
-};
+
+  const student = profileSnap.data();
+  const studentSkills = new Set((student.skills || []).map(normalizeSkillName).filter(Boolean));
+
+  const oppSnap = await opportunities
+    .where("status", "==", "published")
+    .where("moderationStatus", "==", "approved")
+    .get();
+
+  const now = Date.now();
+  const results = [];
+
+  for (const doc of oppSnap.docs) {
+    const opp = { id: doc.id, ...doc.data() };
+    if (opp.deadline && new Date(opp.deadline).getTime() < now) {
+      continue;
+    }
+
+    const required = Array.isArray(opp.requiredSkills) ? opp.requiredSkills : [];
+    if (required.length === 0) {
+      results.push({
+        opportunity: opp,
+        matchScore: 0,
+        matchedSkills: [],
+        missingSkills: [],
+      });
+      continue;
+    }
+
+    const matchedSkills = [];
+    const missingSkills = [];
+    for (const skill of required) {
+      if (studentSkills.has(normalizeSkillName(skill))) {
+        matchedSkills.push(skill);
+      } else {
+        missingSkills.push(skill);
+      }
+    }
+
+    const matchScore = Math.round((matchedSkills.length / required.length) * 100);
+    results.push({
+      opportunity: opp,
+      matchScore,
+      matchedSkills,
+      missingSkills,
+    });
+  }
+
+  results.sort((a, b) => b.matchScore - a.matchScore);
+  return res.status(200).json(results);
+});
+
+export default { getRecommendations };

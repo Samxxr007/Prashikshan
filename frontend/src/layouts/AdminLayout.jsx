@@ -1,8 +1,16 @@
 import React from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../lib/authContext';
 
 const AdminLayout = () => {
     const location = useLocation();
+    const navigate = useNavigate();
+    const { user, logout } = useAuth();
+
+    const handleLogout = async () => {
+        await logout();
+        navigate('/login', { replace: true });
+    };
 
     const navItems = [
         { name: 'Dashboard', path: '/admin', icon: '📊' },
@@ -51,11 +59,11 @@ const AdminLayout = () => {
                 <div className="p-6 mt-auto border-t border-slate-700/50">
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700/50">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold">
-                            A
+                            {user?.name?.charAt(0)?.toUpperCase() || 'A'}
                         </div>
                         <div>
-                            <p className="text-sm font-semibold">Admin User</p>
-                            <p className="text-xs text-slate-400">Master Access</p>
+                            <p className="text-sm font-semibold">{user?.name || 'Admin User'}</p>
+                            <p className="text-xs text-slate-400">Administrator</p>
                         </div>
                     </div>
                 </div>
@@ -83,9 +91,13 @@ const AdminLayout = () => {
                         <button className="p-2 text-slate-400 hover:text-white transition-colors" aria-label="Notifications">
                             🔔
                         </button>
-                        <Link to="/" className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium transition-all">
-                            Exit to App
-                        </Link>
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-rose-500/10 hover:text-rose-400 border border-slate-700 hover:border-rose-500/20 text-sm font-medium transition-all"
+                        >
+                            Logout
+                        </button>
                     </div>
                 </header>
 

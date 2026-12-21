@@ -6,7 +6,6 @@ export default function ViewStudentProfile() {
   const { email: paramEmail } = useParams();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const userToken = localStorage.getItem("token");
 
   // If no paramEmail, we fetch the logged-in user's profile
   const fetchUrl = paramEmail ? `/student/p/${paramEmail}` : "/student/profile";

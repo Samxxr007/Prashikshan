@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import API from "../api";
 
 export default function GeminiHub() {
@@ -25,7 +25,7 @@ export default function GeminiHub() {
                 setCompletedSteps(indices);
                 return true;
             }
-        } catch (err) {
+        } catch {
             console.log("No saved roadmap found.");
         }
         return false;
@@ -77,7 +77,7 @@ export default function GeminiHub() {
         // Save to Backend
         try {
             await API.post("/ai/roadmap/save", { skill: roadmap.skill, steps: updatedSteps });
-        } catch (err) {
+        } catch {
             console.error("Failed to save progress");
         }
     };
@@ -97,7 +97,7 @@ export default function GeminiHub() {
             setTestActive(true);
             setAnswers({});
             setScore(null);
-        } catch (err) {
+        } catch {
             alert("Failed to generate test.");
         } finally {
             setLoading(false);
@@ -111,7 +111,7 @@ export default function GeminiHub() {
                 const result = fn(...tc.input);
                 return JSON.stringify(result) === JSON.stringify(tc.expectedOutput);
             });
-        } catch (e) {
+        } catch {
             return false;
         }
     };
@@ -133,7 +133,7 @@ export default function GeminiHub() {
         if (totalScore >= 16) {
             try {
                 await API.post("/ai/save-mastery", { skill, score: totalScore });
-            } catch (err) {
+            } catch {
                 console.error("Failed to save mastery results.");
             }
         }

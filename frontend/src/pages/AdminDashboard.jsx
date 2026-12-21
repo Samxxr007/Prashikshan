@@ -153,7 +153,11 @@ const AdminDashboard = () => {
                     </table>
                 </div>
 
-                {filteredStudents.length === 0 && (
+                {loading ? (
+                    <div className="p-12 text-center">
+                        <p className="text-slate-400">Loading students...</p>
+                    </div>
+                ) : filteredStudents.length === 0 && (
                     <div className="p-12 text-center">
                         <p className="text-slate-500">No students found matching your search.</p>
                     </div>

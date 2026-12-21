@@ -38,7 +38,7 @@ export default function StudentProfile() {
         skills: formData.skills.split(",").map(s => s.trim())
       });
       alert("Profile updated successfully!");
-    } catch (err) {
+    } catch {
       alert("Failed to save profile");
     }
     setLoading(false);

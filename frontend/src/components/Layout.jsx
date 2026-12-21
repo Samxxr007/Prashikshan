@@ -1,4 +1,15 @@
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../lib/authContext";
+
 export default function Layout({ children }) {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <div className="flex bg-[#0d0f1a] text-white min-h-screen">
       
@@ -8,17 +19,15 @@ export default function Layout({ children }) {
           PRASHIKSHAN
         </h1>
         <nav className="flex flex-col space-y-4 text-lg">
-          <a href="/dashboard" className="hover:text-blue-400">Dashboard</a>
-          <a href="/student/profile" className="hover:text-blue-400">Edit Profile</a>
-          <a href="/student/view" className="hover:text-blue-400">View Profile</a>
-          <a href="/student/recommend" className="hover:text-pink-400">Recommendations</a>
+          <Link to="/dashboard" className="hover:text-blue-400">Dashboard</Link>
+          <Link to="/student/profile" className="hover:text-blue-400">Edit Profile</Link>
+          <Link to="/student/view" className="hover:text-blue-400">View Profile</Link>
+          <Link to="/student/recommend" className="hover:text-pink-400">Recommendations</Link>
         </nav>
 
         <button
-          onClick={() => {
-            localStorage.removeItem("token");
-            window.location.href = "/";
-          }}
+          type="button"
+          onClick={handleLogout}
           className="text-left text-red-400 hover:text-red-500"
         >
           Logout

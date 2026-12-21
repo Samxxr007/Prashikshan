@@ -24,7 +24,7 @@ export default function PostProject() {
       });
       alert("Project Posted Successfully!");
       setFormData({ title: "", description: "", requiredSkills: "" });
-    } catch (err) {
+    } catch {
       alert("Failed to post project");
     }
     setLoading(false);

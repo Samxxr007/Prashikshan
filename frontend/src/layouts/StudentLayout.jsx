@@ -1,12 +1,14 @@
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../lib/authContext";
 
 export default function StudentLayout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { logout } = useAuth();
 
-  const logout = () => {
-    localStorage.removeItem("token");
-    navigate("/");
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
   };
 
   const navItems = [
@@ -51,7 +53,8 @@ export default function StudentLayout() {
 
         <div className="p-6 mt-auto border-t border-slate-800/50">
           <button
-            onClick={logout}
+            type="button"
+            onClick={handleLogout}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-800 hover:bg-rose-500/10 hover:text-rose-400 border border-slate-700 hover:border-rose-500/20 transition-all text-sm font-bold"
           >
             <span>Logout</span>

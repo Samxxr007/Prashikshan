@@ -1,5 +1,4 @@
 import React from 'react';
-import { adminStats } from '../adminData';
 
 const AdminReports = () => {
     const reports = [

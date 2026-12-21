@@ -5,7 +5,6 @@ export default function IndustryProfile() {
   const [companyName, setCompanyName] = useState("");
   const [domain, setDomain] = useState("");
   const [description, setDescription] = useState("");
-  const token = localStorage.getItem("token");
 
   const handleSave = async (e) => {
     e.preventDefault();
