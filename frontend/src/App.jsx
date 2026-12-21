@@ -1,12 +1,14 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./app/ProtectedRoute";
 import RoleRoute from "./app/RoleRoute";
+import { ToastProvider } from "./components/ui";
 import { AuthProvider } from "./lib/authContext";
 
 import Login from "./features/auth/Login";
 import Register from "./features/auth/Register";
 import ForgotPassword from "./features/auth/ForgotPassword";
 import ResetPassword from "./features/auth/ResetPassword";
+import DesignConceptsPage from "./features/design-concepts/DesignConceptsPage";
 
 import StudentLayout from "./layouts/StudentLayout";
 import Dashboard from "./pages/Dashboard";
@@ -31,14 +33,16 @@ import AdminSettings from "./pages/AdminSettings";
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Routes>
-        {/* Public Auth Routes */}
+    <ToastProvider>
+      <AuthProvider>
+        <Routes>
+        {/* Public Auth & Design Concepts Routes */}
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/design-concepts" element={<DesignConceptsPage />} />
 
         {/* Student Routes */}
         <Route element={<ProtectedRoute />}>
@@ -104,9 +108,10 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </AuthProvider>
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </AuthProvider>
+    </ToastProvider>
   );
 }

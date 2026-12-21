@@ -10,8 +10,8 @@
 | Phase | Title | Status | Gate Outcome | Commit Ref |
 | --- | --- | --- | --- | --- |
 | Phase 0 | Repository Audit & Baseline Assessment | **COMPLETE** | Audit, `SPEC.md`, and `IMPLEMENTATION_PLAN.md` verified; baseline lint/build/emulator readiness documented | `1066cf2` (baseline) |
-| Phase 1 | Security, Authentication & Database Integrity | **COMPLETE (Gate Passed)** | Milestones 1A–1D complete; `27/27` backend Vitest+Supertest tests in Firestore Emulator, `8/8` frontend tests, `0` lint errors, `vite build` pass, `docs/MIGRATION_REPORT.md` verified | Pending Phase 1 commit |
-| Phase 2 | Visual Prototypes & Design System | Not Started | — | — |
+| Phase 1 | Security, Authentication & Database Integrity | **COMPLETE (Gate Passed)** | Milestones 1A–1D complete; `27/27` backend Vitest+Supertest tests in Firestore Emulator, `8/8` frontend tests, `0` lint errors, `vite build` pass, `docs/MIGRATION_REPORT.md` verified | `Pending Phase 1 commit` |
+| Phase 2 | Visual Prototypes & Design System | **COMPLETE (Gate Passed)** | Milestones 2A–2B complete; 3 design concepts (`24` screenshots at `1440px`/`390px`, `39/39` Playwright overflow/error checks pass), `ADR-005` Civic Ledger selected, shared `components/ui/` + role shells + auth alignment, `16/16` frontend tests, `0` lint errors, `0` `modern-web-guidance@1.0.5` findings | Pending Phase 2 commit |
 | Phase 3 | Student Portal | Not Started | — | — |
 | Phase 4 | Industry Portal | Not Started | — | — |
 | Phase 5 | Admin Portal | Not Started | — | — |
@@ -64,3 +64,26 @@
 - **Frontend Automated Tests:** `8/8` Vitest + Testing Library tests passing (`src/__tests__/auth.test.jsx`).
 - **Lint & Build:** `npm run lint --prefix backend` (`0` errors), `npm run lint --prefix frontend` (`0` errors), `npm run build --prefix frontend` (passing).
 - **Migration Verification:** `docs/MIGRATION_REPORT.md` generated from Firestore Emulator `--dry-run` (0 writes) and repeat `--apply` runs proving strict UUIDv5 idempotency, case-collision merging, legacy admin audit flagging, and zero drift.
+
+---
+
+## Phase 2 Summary (Complete — Gate Passed)
+
+### Milestone 2A — 3 Visually Distinct Design Concepts, Visual Inspection & ADR-005
+- Added `@playwright/test` and pinned `"scan:legacy": "npx --yes modern-web-guidance@1.0.5 legacy-scan src --json"` in `frontend/package.json`.
+- Loaded `Plus Jakarta Sans` & `Inter` in `frontend/index.html` and established WCAG AA focus, `tabular-nums`, native `<dialog>` scroll-containment, `@container (width < 600px)` stacked responsive tables, and `@media (prefers-reduced-motion: no-preference|reduce)` motion rules in `frontend/src/index.css`.
+- Built 3 visually distinct design concepts mounted at `/design-concepts` (`frontend/src/features/design-concepts/`): **Civic Ledger**, **Studio Monolith**, and **Warm Atelier**, covering **Landing**, **Student Workspace**, **Industry Workspace**, and **Admin Console**.
+- Captured **24 desktop (`1440x900`) and mobile (`390x844`) PNGs** in `docs/design-concepts/` via `frontend/e2e/capture-concepts.mjs` and visually inspected renders (`39/39` Playwright checks passed across `1440px`, `390px`, `360px` with `0` console/page errors and `0` horizontal overflow).
+- Authored `docs/ADRs/ADR-005-design-system.md` selecting **Concept 1 — Civic Ledger** as the canonical v2 design system.
+
+### Milestone 2B — Global Civic Ledger Design System, UI Primitives & Role Shells
+- Formalized Civic Ledger tokens in `frontend/src/lib/tokens.js` and shared brand SVG wordmark/emblem in `frontend/src/components/brand/PrashikshanLogo.jsx`.
+- Built shared UI primitive library (`frontend/src/components/ui/`): `Button`, `Input`, `Select`, `Textarea`, `Badge`, `StatusPill`, `Card`, `Dialog`, `ConfirmDialog`, `Table`, `Tabs`, `Pagination`, `EmptyState`, `Skeleton`/`SkeletonCard`, and `ToastProvider`/`useToast` (barrel-exported via `index.js`).
+- Built role-differentiated Civic Ledger shells (`frontend/src/layouts/`): `PublicLayout`, `StudentShell` (left rail + native `<dialog>` mobile drawer), `IndustryShell` (horizontal recruitment masthead, wide candidate canvas + drawer), `AdminShell` (governance header + secondary subnav + drawer), and `NavDrawer`; updated `StudentLayout`, `IndustryLayout`, and `AdminLayout` to wrap the new shells (eliminating legacy emoji nav, dark glassmorphism, and `ml-64` overflow).
+- Aligned `frontend/src/features/auth/{Login,Register,ForgotPassword,ResetPassword}.jsx` to Civic Ledger tokens and wrapped `frontend/src/App.jsx` in `<ToastProvider>`.
+- **Phase 2 Gate Verification:**
+  - `npm run lint --prefix frontend`: `0` errors.
+  - `npm test --prefix frontend`: `16/16` tests passing (`uiPrimitives.test.jsx` `8/8`, `auth.test.jsx` `8/8`).
+  - `npm run build --prefix frontend`: passing.
+  - `npm run scan:legacy --prefix frontend` (`modern-web-guidance@1.0.5`): `0` findings across `63` scanned files.
+  - `node frontend/e2e/capture-concepts.mjs`: `39/39` checks passing (`0` errors, `0` horizontal overflow).

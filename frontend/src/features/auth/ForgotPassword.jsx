@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { PrashikshanLogo } from "../../components/brand/PrashikshanLogo";
+import { Button, Card, CardBody, Input } from "../../components/ui";
 import apiClient, { extractApiError } from "../../lib/apiClient";
 
 export default function ForgotPassword() {
@@ -31,51 +33,48 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex items-center justify-center bg-slate-950 font-sans px-4 py-10">
-      <div className="pointer-events-none absolute top-[-10%] right-[-10%] w-[450px] h-[450px] rounded-full blur-[120px] opacity-20 bg-blue-500" />
-      <div className="pointer-events-none absolute bottom-[-10%] left-[-10%] w-[380px] h-[380px] rounded-full blur-[100px] opacity-20 bg-indigo-500" />
+    <div className="flex min-h-screen flex-col justify-center bg-[#F7F8FA] px-4 py-10 text-[#182230]">
+      <div className="mx-auto w-full max-w-md">
+        <div className="mb-6 flex justify-center">
+          <PrashikshanLogo subtitle="Account Recovery" />
+        </div>
 
-      <div className="relative z-10 w-full max-w-md">
-        <div className="bg-slate-900/60 backdrop-blur-2xl border border-slate-800/70 p-8 rounded-3xl shadow-2xl shadow-black/50">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-black tracking-tight text-white mb-2">
-              Reset Your Password
-            </h1>
-            <p className="text-sm text-slate-400">
-              Enter your account email address and we will send reset instructions if an account exists.
-            </p>
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm font-medium"
-            >
-              {error}
+        <Card>
+          <CardBody className="p-6 sm:p-8">
+            <div className="mb-6">
+              <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#182230]">
+                Reset Your Password
+              </h1>
+              <p className="mt-1.5 text-sm text-[#475569]">
+                Enter your account email address and we will send reset
+                instructions if an account exists.
+              </p>
             </div>
-          )}
 
-          {confirmation && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-medium"
-            >
-              {confirmation}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label
-                htmlFor="forgot-email"
-                className="block text-xs uppercase tracking-wider font-bold text-slate-400 mb-2"
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-3 text-sm font-medium text-[#B91C1C]"
               >
-                Email Address
-              </label>
-              <input
+                {error}
+              </div>
+            )}
+
+            {confirmation && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mb-5 rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-3 text-sm font-medium text-[#15803D]"
+              >
+                {confirmation}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input
                 id="forgot-email"
                 name="email"
+                label="Email Address"
                 type="email"
                 required
                 autoComplete="email"
@@ -86,32 +85,28 @@ export default function ForgotPassword() {
                 placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 transition-all font-medium placeholder:text-slate-600"
               />
+
+              <Button
+                type="submit"
+                loading={loading}
+                size="lg"
+                className="w-full"
+              >
+                {loading ? "Sending Request..." : "Send Reset Link"}
+              </Button>
+            </form>
+
+            <div className="mt-6 border-t border-[#E2E8F0] pt-5 text-center">
+              <Link
+                to="/login"
+                className="text-sm font-semibold text-[#2457D6] hover:underline"
+              >
+                Back to Sign In
+              </Link>
             </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className={`w-full py-4 rounded-2xl font-bold text-sm uppercase tracking-wider text-white transition-all duration-200 shadow-xl ${
-                loading
-                  ? "bg-slate-700 opacity-60 cursor-not-allowed"
-                  : "bg-gradient-to-br from-blue-600 to-indigo-700 hover:shadow-blue-500/20 active:scale-[0.99]"
-              }`}
-            >
-              {loading ? "Sending Request..." : "Send Reset Link"}
-            </button>
-          </form>
-
-          <div className="mt-8 text-center border-t border-slate-800 pt-6">
-            <Link
-              to="/login"
-              className="text-sm font-semibold text-blue-400 hover:text-blue-300 hover:underline"
-            >
-              Back to Sign In
-            </Link>
-          </div>
-        </div>
+          </CardBody>
+        </Card>
       </div>
     </div>
   );
