@@ -461,7 +461,7 @@ export default function LearningWorkspace() {
                     </div>
                     <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
                       <div
-                        className="h-full rounded-full bg-[#2457D6] transition-all duration-300 ease-out"
+                        className="brand-accent-fill h-full rounded-full ui-transition"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -471,8 +471,8 @@ export default function LearningWorkspace() {
 
               {Array.isArray(activeRoadmap.freeResources) &&
                 activeRoadmap.freeResources.length > 0 && (
-                  <div className="mt-5 rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FA] p-4">
-                    <h3 className="text-xs font-semibold tracking-wide text-[#182230] uppercase">
+                  <div className="brand-accent-surface mt-5 rounded-[8px] border p-4">
+                    <h3 className="brand-accent-text text-xs font-semibold tracking-wide uppercase">
                       Free Learning Materials (AI-Suggested)
                     </h3>
                     <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

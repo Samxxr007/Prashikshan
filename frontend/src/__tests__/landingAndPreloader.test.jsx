@@ -1,12 +1,16 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WordmarkPreloader } from "../components/brand/WordmarkPreloader";
 import LandingPage from "../features/public/LandingPage";
 
 describe("Phase 7 Landing Page & Wordmark Preloader", () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
   beforeEach(() => {
     window.sessionStorage.clear();
   });
@@ -19,7 +23,7 @@ describe("Phase 7 Landing Page & Wordmark Preloader", () => {
     );
 
     expect(
-      screen.getByText(/Find industry projects\. Build relevant skills\. Get hired\./i)
+      screen.getByRole("heading", { name: /Find industry projects\. Build relevant skills\. Get hired\./i })
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /join as a student/i })).toHaveAttribute(
       "href",
@@ -37,6 +41,26 @@ describe("Phase 7 Landing Page & Wordmark Preloader", () => {
     first.unmount();
 
     // Subsequent render in same session skips preloader
+    render(<WordmarkPreloader />);
+    expect(screen.queryByTestId("wordmark-preloader")).not.toBeInTheDocument();
+  });
+
+  it("dismisses automatically at the end of the short brand animation", () => {
+    vi.useFakeTimers();
+    render(<WordmarkPreloader />);
+    expect(screen.getByTestId("wordmark-preloader")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1200));
+    expect(screen.queryByTestId("wordmark-preloader")).not.toBeInTheDocument();
+  });
+
+  it("dismisses immediately on keyboard interaction", () => {
+    render(<WordmarkPreloader />);
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(screen.queryByTestId("wordmark-preloader")).not.toBeInTheDocument();
+  });
+
+  it("skips the introduction for reduced motion", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
     render(<WordmarkPreloader />);
     expect(screen.queryByTestId("wordmark-preloader")).not.toBeInTheDocument();
   });

@@ -14,6 +14,10 @@
   --color-ink-subtle: #64748b;
   --color-primary: #2457d6;
   --color-primary-hover: #1d46b0;
+  --color-brand-accent: #d97706;
+  --color-brand-accent-ink: #92400e;
+  --color-brand-accent-tint: #fff7e6;
+  --color-brand-accent-border: #f3d5a3;
   --color-border: #e2e8f0;
   --color-border-strong: #cbd5e1;
   --color-success: #15803d;
@@ -146,13 +150,108 @@
   }
 }
 
-@keyframes preloader-rule-draw {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+.brand-accent-text {
+  color: var(--color-brand-accent-ink);
+}
+
+.brand-accent-fill {
+  background-color: var(--color-brand-accent);
+}
+
+.brand-accent-surface {
+  background-color: var(--color-brand-accent-tint);
+  border-color: var(--color-brand-accent-border);
+}
+
+.brand-hero-emphasis {
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand-accent);
+  text-decoration-thickness: 0.075em;
+  text-underline-offset: 0.15em;
+}
+
+/* The introduction is a non-blocking brand animation, not a progress meter. */
+.brand-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.brand-intro-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 1.75rem);
+  padding: 1.5rem;
+}
+
+.brand-intro-symbol {
+  width: clamp(3rem, 12vw, 5.25rem);
+  aspect-ratio: 1;
+}
+
+.brand-intro-symbol svg {
+  width: 100%;
+  height: 100%;
+}
+
+.brand-intro-wordmark {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 10vw, 5rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.brand-intro-rule {
+  width: clamp(2.5rem, 12vw, 5rem);
+  height: 3px;
+  background: #FBBF24;
+}
+
+@keyframes intro-outline {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes intro-detail {
+  from { opacity: 0; transform: translate(-3px, 3px) scale(0.55); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes intro-type {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(0.45em); opacity: 0; }
+  to { clip-path: inset(0); transform: translateY(0); opacity: 1; }
+}
+
+@keyframes intro-rule {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes intro-exit {
+  0%, 69% { transform: translateY(0); }
+  100% { transform: translateY(-100%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-intro { animation: intro-exit 1200ms cubic-bezier(0.76, 0, 0.24, 1) both; }
+  .brand-intro-outline { stroke-dasharray: 1; animation: intro-outline 380ms ease-out both; }
+  .brand-intro-letter { stroke-dasharray: 1; animation: intro-outline 330ms 95ms ease-out both; }
+  .brand-intro-detail { transform-box: fill-box; transform-origin: center; animation: intro-detail 240ms 260ms ease-out both; }
+  .brand-intro-wordmark { animation: intro-type 410ms 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .brand-intro-rule { animation: intro-rule 300ms 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-intro { display: none; }
 }
 
 @keyframes view-fade-up {
@@ -167,10 +266,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .preloader-rule {
-    animation: preloader-rule-draw 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
   /* Subtle page entrance across main workspace content */
   main > div {
     animation: view-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;

@@ -92,7 +92,7 @@ export default function LandingPage() {
                 Student-to-Industry Collaboration Platform
               </p>
               <h1 className="mt-3 font-display text-3xl font-semibold tracking-[-0.03em] text-[#182230] sm:text-5xl sm:leading-[1.1]">
-                Find industry projects. Build relevant skills. Get hired.
+                Find industry projects. Build relevant skills. <span className="brand-hero-emphasis">Get hired.</span>
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#475569]">
                 Prashikshan connects students, verified companies, and academic administrators
@@ -133,7 +133,7 @@ export default function LandingPage() {
                 key={item.step}
                 className="rounded-[8px] border border-[#E2E8F0] bg-white p-6"
               >
-                <span className="font-mono text-xs font-semibold text-[#2457D6]">
+                <span className="brand-accent-text font-mono text-xs font-semibold">
                   STEP {item.step}
                 </span>
                 <h3 className="mt-3 text-base font-semibold text-[#182230]">{item.title}</h3>
@@ -164,7 +164,7 @@ export default function LandingPage() {
                     {ws.points.map((pt) => (
                       <li key={pt} className="flex items-start gap-2">
                         <span
-                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2457D6]"
+                          className="brand-accent-fill mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
                           aria-hidden="true"
                         />
                         <span>{pt}</span>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 
 const SESSION_KEY = "prashikshan_intro_seen";
+const INTRO_DURATION_MS = 1200;
 
 function shouldShowPreloader() {
   if (typeof window === "undefined") return false;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
     return false;
   }
   try {
@@ -16,7 +17,6 @@ function shouldShowPreloader() {
 
 export function WordmarkPreloader() {
   const [visible, setVisible] = useState(shouldShowPreloader);
-  const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -24,15 +24,27 @@ export function WordmarkPreloader() {
     try {
       window.sessionStorage.setItem(SESSION_KEY, "1");
     } catch {
-      // Ignore storage access errors in restricted browsing contexts.
+      // Storage may be unavailable in restricted browsing contexts.
     }
 
-    const exitTimer = window.setTimeout(() => setExiting(true), 850);
-    const removeTimer = window.setTimeout(() => setVisible(false), 1250);
+    // Never interrupt navigation or make users wait to interact.
+    const dismiss = () => setVisible(false);
+    const timer = window.setTimeout(dismiss, INTRO_DURATION_MS);
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const onMotionChange = (event) => {
+      if (event.matches) dismiss();
+    };
+    motion?.addEventListener?.("change", onMotionChange);
+    window.addEventListener("pointerdown", dismiss, { once: true });
+    window.addEventListener("keydown", dismiss, { once: true });
+    window.addEventListener("focusin", dismiss, { once: true });
 
     return () => {
-      window.clearTimeout(exitTimer);
-      window.clearTimeout(removeTimer);
+      window.clearTimeout(timer);
+      motion?.removeEventListener?.("change", onMotionChange);
+      window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("keydown", dismiss);
+      window.removeEventListener("focusin", dismiss);
     };
   }, [visible]);
 
@@ -40,50 +52,23 @@ export function WordmarkPreloader() {
 
   return (
     <div
-      role="status"
-      aria-label="Opening Prashikshan"
+      aria-hidden="true"
       data-testid="wordmark-preloader"
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#182230] text-white transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        exiting ? "pointer-events-none -translate-y-full opacity-95" : "translate-y-0 opacity-100"
-      }`}
+      className="brand-intro"
     >
-      <div className="flex flex-col items-center px-6 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[8px] border border-white/20 bg-white/5">
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-            className="text-white"
-          >
-            <path
-              d="M5 21V7h8.2c3.2 0 5.3 1.8 5.3 4.6 0 2.9-2.1 4.7-5.3 4.7H9.2"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="square"
-            />
-            <path
-              d="M15 21l7.5-7.5M22.5 21L15 13.5"
-              stroke="#60A5FA"
-              strokeWidth="2"
-              strokeLinecap="square"
-              opacity="0.85"
-            />
+      <div className="brand-intro-lockup">
+        <div className="brand-intro-symbol">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect className="brand-intro-outline" x="2" y="2" width="28" height="28" rx="6" stroke="currentColor" strokeWidth="1.5" pathLength="1" />
+            <path className="brand-intro-letter" d="M9 22V10H15.5C18.2614 10 20.5 12.0147 20.5 14.5C20.5 16.9853 18.2614 19 15.5 19H12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" pathLength="1" />
+            <path className="brand-intro-detail" d="M17 19L23 23" stroke="#FBBF24" strokeWidth="2.4" strokeLinecap="round" />
+            <circle className="brand-intro-detail" cx="22.5" cy="11.5" r="2.2" fill="#FBBF24" />
           </svg>
         </div>
-
-        <p className="font-display text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
-          Prashikshan
-        </p>
-
-        <div className="mt-4 h-[2px] w-40 overflow-hidden bg-white/15">
-          <div className="preloader-rule h-full w-full origin-left bg-[#2457D6]" />
+        <div className="overflow-hidden">
+          <p className="brand-intro-wordmark">Prashikshan</p>
         </div>
-
-        <p className="mt-3 text-xs tracking-[0.14em] text-[#94A3B8] uppercase">
-          Student · Industry · Academia
-        </p>
+        <div className="brand-intro-rule" />
       </div>
     </div>
   );

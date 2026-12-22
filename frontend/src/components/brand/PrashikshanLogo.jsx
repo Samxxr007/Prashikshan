@@ -1,5 +1,6 @@
 export function PrashikshanMark({
   accentColor = "#2457D6",
+  detailColor = "var(--color-brand-accent, #D97706)",
   inkColor = "#182230",
   size = 28,
 }) {
@@ -33,7 +34,7 @@ export function PrashikshanMark({
         strokeWidth="2.4"
         strokeLinecap="round"
       />
-      <circle cx="22.5" cy="11.5" r="2.2" fill={accentColor} />
+      <circle cx="22.5" cy="11.5" r="2.2" fill={detailColor} />
     </svg>
   );
 }

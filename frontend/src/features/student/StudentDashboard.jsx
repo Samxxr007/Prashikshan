@@ -7,7 +7,6 @@ import {
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
 import {
-  Badge,
   Button,
   Card,
   CardBody,
@@ -161,11 +160,11 @@ export default function StudentDashboard() {
       )}
 
       {nextAction ? (
-        <Card>
+        <Card className="brand-accent-surface">
           <CardBody className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <Badge tone="primary">Recommended next step</Badge>
+                <span className="brand-accent-text text-xs font-semibold">Recommended next step</span>
               </div>
               <h2 className="mt-2 font-display text-base font-semibold text-[#182230]">
                 {nextAction.title}
@@ -294,7 +293,7 @@ export default function StudentDashboard() {
               to="/learning"
               className="flex items-center gap-3 rounded-[6px] border border-[#E2E8F0] p-3 text-sm font-medium text-[#182230] hover:bg-[#F8FAFC]"
             >
-              <AcademicCapIcon className="h-5 w-5 text-[#2457D6]" aria-hidden="true" />
+              <AcademicCapIcon className="brand-accent-text h-5 w-5" aria-hidden="true" />
               <span>Roadmaps &amp; Skill Checks</span>
             </Link>
             <Link
