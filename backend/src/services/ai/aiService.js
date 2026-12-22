@@ -53,7 +53,7 @@ async function callGroqJson(systemPrompt, userPrompt, timeoutMs = 15000) {
   try {
     const completion = await client.chat.completions.create(
       {
-        model: process.env.AI_MODEL || "llama-3.3-70b-versatile",
+        model: process.env.AI_MODEL || "openai/gpt-oss-120b",
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
@@ -112,10 +112,27 @@ Every topic must strictly belong to "${normalized}".`;
     );
   }
 
-  const parsed = roadmapSchema.safeParse({
+  const normalizedRaw = {
     ...raw,
-    skill: raw?.skill || normalized,
-  });
+    skill: typeof raw?.skill === "string" && raw.skill.trim() ? raw.skill.trim() : normalized,
+    estimatedHours:
+      typeof raw?.estimatedHours === "number" && Number.isFinite(raw.estimatedHours)
+        ? Math.max(1, Math.round(raw.estimatedHours))
+        : undefined,
+    steps: Array.isArray(raw?.steps)
+      ? raw.steps.map((s, idx) => ({
+          ...s,
+          id: s?.id !== undefined && s?.id !== null && String(s.id).trim() ? String(s.id).trim() : `step-${idx + 1}`,
+          estimatedHours:
+            typeof s?.estimatedHours === "number" && Number.isFinite(s.estimatedHours)
+              ? Math.max(0.5, s.estimatedHours)
+              : undefined,
+          isCompleted: Boolean(s?.isCompleted),
+        }))
+      : raw?.steps,
+  };
+
+  const parsed = roadmapSchema.safeParse(normalizedRaw);
 
   if (!parsed.success) {
     throw AppError.serviceUnavailable(
