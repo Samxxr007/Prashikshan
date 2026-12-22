@@ -237,17 +237,17 @@
 }
 
 @keyframes intro-exit {
-  0%, 69% { transform: translateY(0); }
+  0%, 73% { transform: translateY(0); }
   100% { transform: translateY(-100%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .brand-intro { animation: intro-exit 1200ms cubic-bezier(0.76, 0, 0.24, 1) both; }
-  .brand-intro-outline { stroke-dasharray: 1; animation: intro-outline 380ms ease-out both; }
-  .brand-intro-letter { stroke-dasharray: 1; animation: intro-outline 330ms 95ms ease-out both; }
-  .brand-intro-detail { transform-box: fill-box; transform-origin: center; animation: intro-detail 240ms 260ms ease-out both; }
-  .brand-intro-wordmark { animation: intro-type 410ms 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .brand-intro-rule { animation: intro-rule 300ms 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .brand-intro { animation: intro-exit 2400ms cubic-bezier(0.76, 0, 0.24, 1) both; }
+  .brand-intro-outline { stroke-dasharray: 1; animation: intro-outline 680ms ease-out both; }
+  .brand-intro-letter { stroke-dasharray: 1; animation: intro-outline 560ms 140ms ease-out both; }
+  .brand-intro-detail { transform-box: fill-box; transform-origin: center; animation: intro-detail 400ms 500ms ease-out both; }
+  .brand-intro-wordmark { animation: intro-type 700ms 450ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .brand-intro-rule { animation: intro-rule 500ms 930ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
 
 @media (prefers-reduced-motion: reduce) {

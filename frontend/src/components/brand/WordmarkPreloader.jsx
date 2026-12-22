@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 const SESSION_KEY = "prashikshan_intro_seen";
-const INTRO_DURATION_MS = 1200;
+const INTRO_DURATION_MS = 2400;
 
 function shouldShowPreloader() {
   if (typeof window === "undefined") return false;

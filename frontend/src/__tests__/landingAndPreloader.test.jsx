@@ -45,9 +45,11 @@ describe("Phase 7 Landing Page & Wordmark Preloader", () => {
     expect(screen.queryByTestId("wordmark-preloader")).not.toBeInTheDocument();
   });
 
-  it("dismisses automatically at the end of the short brand animation", () => {
+  it("allows the wordmark to hold before dismissing automatically", () => {
     vi.useFakeTimers();
     render(<WordmarkPreloader />);
+    expect(screen.getByTestId("wordmark-preloader")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1200));
     expect(screen.getByTestId("wordmark-preloader")).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(1200));
     expect(screen.queryByTestId("wordmark-preloader")).not.toBeInTheDocument();
