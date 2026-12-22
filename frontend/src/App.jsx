@@ -9,6 +9,8 @@ import Register from "./features/auth/Register";
 import ForgotPassword from "./features/auth/ForgotPassword";
 import ResetPassword from "./features/auth/ResetPassword";
 import DesignConceptsPage from "./features/design-concepts/DesignConceptsPage";
+import LandingPage from "./features/public/LandingPage";
+import { WordmarkPreloader } from "./components/brand/WordmarkPreloader";
 
 import StudentLayout from "./layouts/StudentLayout";
 import StudentDashboard from "./features/student/StudentDashboard";
@@ -17,8 +19,8 @@ import OpportunityDetailPage from "./features/student/OpportunityDetailPage";
 import MyApplications from "./features/student/MyApplications";
 import SavedOpportunities from "./features/student/SavedOpportunities";
 import StudentProfile from "./features/student/StudentProfile";
-import Recommendations from "./pages/Recommendations";
-import GeminiHub from "./pages/GeminiHub";
+import Recommendations from "./features/student/Recommendations";
+import LearningWorkspace from "./features/learning/LearningWorkspace";
 
 import IndustryLayout from "./layouts/IndustryLayout";
 import IndustryDashboard from "./features/industry/IndustryDashboard";
@@ -37,10 +39,11 @@ import AdminSettings from "./features/admin/AdminSettings";
 export default function App() {
   return (
     <ToastProvider>
+      <WordmarkPreloader />
       <AuthProvider>
         <Routes>
-          {/* Public Auth & Design Concepts Routes */}
-          <Route path="/" element={<Login />} />
+          {/* Public Landing, Auth & Design Concepts Routes */}
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -78,9 +81,9 @@ export default function App() {
                 <Route path="/student/saved" element={<SavedOpportunities />} />
                 <Route path="/student/recommend" element={<Recommendations />} />
                 <Route path="/recommendations" element={<Recommendations />} />
-                <Route path="/student/gemini" element={<GeminiHub />} />
-                <Route path="/gemini-hub" element={<GeminiHub />} />
-                <Route path="/learning" element={<GeminiHub />} />
+                <Route path="/student/gemini" element={<LearningWorkspace />} />
+                <Route path="/gemini-hub" element={<LearningWorkspace />} />
+                <Route path="/learning" element={<LearningWorkspace />} />
               </Route>
             </Route>
 

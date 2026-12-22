@@ -12,12 +12,12 @@
 | Phase 0 | Repository Audit & Baseline Assessment | **COMPLETE** | Audit, `SPEC.md`, and `IMPLEMENTATION_PLAN.md` verified; baseline lint/build/emulator readiness documented | `1066cf2` (baseline) |
 | Phase 1 | Security, Authentication & Database Integrity | **COMPLETE (Gate Passed)** | Milestones 1A–1D complete; `27/27` backend Vitest+Supertest tests in Firestore Emulator, `8/8` frontend tests, `0` lint errors, `vite build` pass, `docs/MIGRATION_REPORT.md` verified | `c360b8c` |
 | Phase 2 | Visual Prototypes & Design System | **COMPLETE (Gate Passed)** | Milestones 2A–2B complete; 3 design concepts (`24` screenshots at `1440px`/`390px`, `39/39` Playwright overflow/error checks pass), `ADR-005` Civic Ledger selected, shared `components/ui/` + role shells + auth alignment, `16/16` frontend tests, `0` lint errors, `0` `modern-web-guidance@1.0.5` findings | `22a966e` |
-| Phase 3 | Student Portal | **COMPLETE (Gate Passed)** | `30/30` backend Vitest tests (Firestore Emulator), `21/21` frontend Vitest tests, Playwright Student E2E (`frontend/e2e/student-portal.spec.js`), `0` ESLint errors, `0` legacy-scan findings, 5-viewport responsive check (`360px`–`1440px`) + `docs/screenshots/phase3/` | Pending Phase 3 commit |
-| Phase 4 | Industry Portal | Not Started | — | — |
-| Phase 5 | Admin Portal | Not Started | — | — |
-| Phase 6 | Learning Workspace, AI Service Layer, Assessments & Recommendations | Not Started | — | — |
-| Phase 7 | Landing Page, Preloader & UX Polish | Not Started | — | — |
-| Phase 8 | QA, CI/CD, Documentation & Release Readiness | Not Started | — | — |
+| Phase 3 | Student Portal | **COMPLETE (Gate Passed)** | `30/30` backend Vitest tests (Firestore Emulator), `21/21` frontend Vitest tests, Playwright Student E2E (`frontend/e2e/student-portal.spec.js`), `0` ESLint errors, `0` legacy-scan findings, 5-viewport responsive check (`360px`–`1440px`) + `docs/screenshots/phase3/` | `a3a6d52` |
+| Phase 4 | Industry Portal | **COMPLETE (Gate Passed)** | Opportunity lifecycle, applicant review, talent discovery, company profile; `30/30` backend emulator tests, `26/26` frontend tests, `0` ESLint errors, clean `vite build` | `3a3e400` |
+| Phase 5 | Admin Portal | **COMPLETE (Gate Passed)** | Live overview & account suspension/archival, company verification queue, opportunity moderation, honest reports + formula-safe CSV export, admin provisioning & audit trail; `adminPortal.test.js` + `29/29` frontend tests | `7d0df1b` |
+| Phase 6 | Learning Workspace, AI Service Layer, Assessments & Recommendations | **COMPLETE (Gate Passed)** | Provider-independent AI service with strict Zod validation & honest `503`, server-graded assessments (no answer-key leak, no `new Function()`), explainable deterministic recommendations; `learningAndAssessments.test.js` + `31/31` frontend tests | Phase 6–8 commit |
+| Phase 7 | Landing Page, Preloader & UX Polish | **COMPLETE (Gate Passed)** | Editorial `LandingPage` (zero fake counts/testimonials), first-visit `WordmarkPreloader` (skips under `prefers-reduced-motion`, zero fake percentages), `33/33` frontend tests, `0` legacy-scan findings | Phase 6–8 commit |
+| Phase 8 | QA, CI/CD, Documentation & Release Readiness | **COMPLETE (Gate Passed)** | `.github/workflows/ci.yml` quality gate, updated `README.md` with Mermaid architecture, full test verification (`32/32` backend, `33/33` frontend), `0` ESLint errors, `0` legacy-scan findings | Phase 6–8 commit |
 
 ---
 

@@ -1,46 +1,32 @@
-import { env } from "../config/env.js";
 import { learningRoadmaps } from "../config/firebase.js";
+import * as aiService from "../services/ai/aiService.js";
+import * as assessmentService from "../services/assessmentService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
 import { slugify } from "../utils/slugify.js";
 
-function ensureAiAvailable() {
-  if (env.AI_PROVIDER === "null" || !env.GROQ_API_KEY) {
-    throw AppError.serviceUnavailable(
-      "AI generation service is currently unavailable",
-      "AI_UNAVAILABLE"
-    );
-  }
-}
-
-export const generateRoadmap = asyncHandler(async (req, _res) => {
-  const { skill } = req.body || {};
-  if (!skill || typeof skill !== "string" || !skill.trim()) {
-    throw AppError.badRequest("Skill is required", "VALIDATION_ERROR");
-  }
-
-  ensureAiAvailable();
-  throw AppError.serviceUnavailable(
-    "AI roadmap generation will be enabled in Phase 6",
-    "AI_UNAVAILABLE"
-  );
+export const getAiStatus = asyncHandler(async (_req, res) => {
+  res.status(200).json({ configured: aiService.isAiConfigured() });
 });
 
-export const generateQuiz = asyncHandler(async (req, _res) => {
+export const generateRoadmap = asyncHandler(async (req, res) => {
   const { skill } = req.body || {};
   if (!skill || typeof skill !== "string" || !skill.trim()) {
     throw AppError.badRequest("Skill is required", "VALIDATION_ERROR");
   }
+  const roadmap = await aiService.generateStructuredRoadmap(skill);
+  res.status(200).json(roadmap);
+});
 
-  ensureAiAvailable();
-  throw AppError.serviceUnavailable(
-    "Server-graded assessment generation will be enabled in Phase 6",
-    "AI_UNAVAILABLE"
-  );
+export const listSavedRoadmaps = asyncHandler(async (req, res) => {
+  const snap = await learningRoadmaps.where("userId", "==", req.user.id).get();
+  const items = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  items.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+  res.status(200).json({ items });
 });
 
 export const saveRoadmapProgress = asyncHandler(async (req, res) => {
-  const { skill, steps } = req.body || {};
+  const { skill, summary = "", steps } = req.body || {};
   if (!skill || !Array.isArray(steps)) {
     throw AppError.badRequest("Skill and steps array are required", "VALIDATION_ERROR");
   }
@@ -53,9 +39,11 @@ export const saveRoadmapProgress = asyncHandler(async (req, res) => {
 
   await learningRoadmaps.doc(docId).set(
     {
+      id: docId,
       userId: req.user.id,
       skill: String(skill).trim(),
       skillSlug,
+      summary: String(summary || "").slice(0, 500),
       steps,
       progressPercent,
       updatedAt: now,
@@ -63,7 +51,7 @@ export const saveRoadmapProgress = asyncHandler(async (req, res) => {
     { merge: true }
   );
 
-  res.status(200).json({ message: "Progress saved", progressPercent });
+  res.status(200).json({ id: docId, message: "Progress saved", progressPercent });
 });
 
 export const getSavedRoadmap = asyncHandler(async (req, res) => {
@@ -76,9 +64,41 @@ export const getSavedRoadmap = asyncHandler(async (req, res) => {
   return res.status(200).json({ id: doc.id, ...doc.data() });
 });
 
+export const listAssessmentCatalog = asyncHandler(async (_req, res) => {
+  res.status(200).json({ items: assessmentService.listCatalog() });
+});
+
+export const startAssessment = asyncHandler(async (req, res) => {
+  const { skill } = req.body || {};
+  const payload = await assessmentService.startAssessment({
+    userId: req.user.id,
+    skill,
+  });
+  res.status(201).json(payload);
+});
+
+export const submitAssessment = asyncHandler(async (req, res) => {
+  const result = await assessmentService.submitAssessment({
+    userId: req.user.id,
+    attemptId: req.params.attemptId,
+    answers: req.body?.answers,
+  });
+  res.status(200).json(result);
+});
+
+export const listAssessmentAttempts = asyncHandler(async (req, res) => {
+  const items = await assessmentService.listAttempts(req.user.id);
+  res.status(200).json({ items });
+});
+
 export default {
+  getAiStatus,
   generateRoadmap,
-  generateQuiz,
+  listSavedRoadmaps,
   saveRoadmapProgress,
   getSavedRoadmap,
+  listAssessmentCatalog,
+  startAssessment,
+  submitAssessment,
+  listAssessmentAttempts,
 };
