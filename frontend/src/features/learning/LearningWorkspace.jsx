@@ -473,7 +473,7 @@ export default function LearningWorkspace() {
                 activeRoadmap.freeResources.length > 0 && (
                   <div className="mt-5 rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FA] p-4">
                     <h3 className="text-xs font-semibold tracking-wide text-[#182230] uppercase">
-                      Verified Free Learning Materials
+                      Free Learning Materials (AI-Suggested)
                     </h3>
                     <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                       {activeRoadmap.freeResources.map((res) => (
@@ -528,6 +528,23 @@ export default function LearningWorkspace() {
                             <Badge key={topic} variant="neutral">
                               {topic}
                             </Badge>
+                          ))}
+                        </div>
+                      )}
+                      {Array.isArray(step.resources) && step.resources.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {step.resources.map((res) => (
+                            <a
+                              key={res.url}
+                              href={res.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 rounded-[6px] border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-medium text-[#2457D6] hover:bg-[#DBEAFE]"
+                            >
+                              {res.title}
+                              <span className="text-[10px] opacity-75">· {res.type}</span>
+                            </a>
                           ))}
                         </div>
                       )}
