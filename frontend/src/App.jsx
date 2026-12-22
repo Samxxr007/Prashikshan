@@ -28,11 +28,11 @@ import TalentDiscovery from "./features/industry/TalentDiscovery";
 import CompanyProfile from "./features/industry/CompanyProfile";
 
 import AdminLayout from "./layouts/AdminLayout";
-import AdminDashboard from "./pages/AdminDashboard";
-import AdminProjects from "./pages/AdminProjects";
-import AdminCompanies from "./pages/AdminCompanies";
-import AdminReports from "./pages/AdminReports";
-import AdminSettings from "./pages/AdminSettings";
+import AdminOverview from "./features/admin/AdminOverview";
+import AdminOpportunities from "./features/admin/AdminOpportunities";
+import AdminCompanies from "./features/admin/AdminCompanies";
+import AdminReports from "./features/admin/AdminReports";
+import AdminSettings from "./features/admin/AdminSettings";
 
 export default function App() {
   return (
@@ -138,9 +138,9 @@ export default function App() {
             {/* Admin Routes */}
             <Route element={<RoleRoute allowedRoles={["admin"]} />}>
               <Route element={<AdminLayout />}>
-                <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/students" element={<AdminDashboard />} />
-                <Route path="/admin/projects" element={<AdminProjects />} />
+                <Route path="/admin" element={<AdminOverview />} />
+                <Route path="/admin/students" element={<AdminOverview usersOnly />} />
+                <Route path="/admin/projects" element={<AdminOpportunities />} />
                 <Route path="/admin/companies" element={<AdminCompanies />} />
                 <Route path="/admin/reports" element={<AdminReports />} />
                 <Route path="/admin/settings" element={<AdminSettings />} />

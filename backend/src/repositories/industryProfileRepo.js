@@ -31,9 +31,31 @@ export async function countByVerificationStatus(status) {
   return snap.data().count;
 }
 
+export async function listAll() {
+  const snap = await industryProfiles.get();
+  const list = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  list.sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")));
+  return list;
+}
+
+export async function updateVerificationStatus(userId, { verificationStatus, moderationNote = "", reviewedBy = null }) {
+  const now = new Date().toISOString();
+  const payload = {
+    verificationStatus,
+    moderationNote,
+    reviewedBy,
+    reviewedAt: now,
+    updatedAt: now,
+  };
+  await industryProfiles.doc(userId).set(payload, { merge: true });
+  return findByUserId(userId);
+}
+
 export default {
   findByUserId,
   upsert,
   countAll,
   countByVerificationStatus,
+  listAll,
+  updateVerificationStatus,
 };

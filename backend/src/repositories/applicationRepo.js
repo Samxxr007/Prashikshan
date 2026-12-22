@@ -290,6 +290,18 @@ export async function countByCompanyId(companyId) {
   return { total, active };
 }
 
+export async function listAll() {
+  const snap = await applications.get();
+  const list = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  list.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return list;
+}
+
+export async function countAll() {
+  const snap = await applications.count().get();
+  return snap.data().count;
+}
+
 export default {
   findById,
   findByPair,
@@ -297,6 +309,8 @@ export default {
   listByStudent,
   listByOpportunity,
   listByCompany,
+  listAll,
+  countAll,
   applyTransactional,
   withdrawTransactional,
   updateStatusTransactional,
