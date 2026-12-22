@@ -1,59 +1,69 @@
-import { studentProfiles } from "../firebase.js";
+import * as studentProfileService from "../services/studentProfileService.js";
+import * as studentDashboardService from "../services/studentDashboardService.js";
+import * as resumeService from "../services/resumeService.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
-export const saveProfile = async (req, res) => {
-  try {
-    const { course, semester, skills, bio } = req.body;
+export const getProfile = asyncHandler(async (req, res) => {
+  const profile = await studentProfileService.getOwnProfile(req.user.id);
+  res.status(200).json({ profile });
+});
 
-    await studentProfiles.doc(req.user.email).set({
-      course,
-      semester,
-      skills,
-      bio,
-      updatedAt: Date.now(),
-    }, { merge: true });
+export const updateProfile = asyncHandler(async (req, res) => {
+  const profile = await studentProfileService.updateOwnProfile(req.user.id, req.body);
+  res.status(200).json({ profile });
+});
 
-    return res.json({ msg: "Profile saved" });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-};
+export const getDashboard = asyncHandler(async (req, res) => {
+  const dashboard = await studentDashboardService.getDashboard(req.user.id);
+  res.status(200).json(dashboard);
+});
 
-export const getProfile = async (req, res) => {
-  try {
-    const snap = await studentProfiles.doc(req.user.email).get();
-    if (!snap.exists) return res.json({}); // Return empty if not found so frontend can handle it
+export const uploadResume = asyncHandler(async (req, res) => {
+  const profile = await resumeService.uploadResume({
+    studentId: req.user.id,
+    file: req.validatedResume,
+  });
+  res.status(200).json({ profile });
+});
 
-    return res.json(snap.data());
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-};
+export const deleteResume = asyncHandler(async (req, res) => {
+  const profile = await resumeService.deleteResume({ studentId: req.user.id });
+  res.status(200).json({ profile });
+});
 
-export const getProfileByEmail = async (req, res) => {
-  try {
-    const snap = await studentProfiles.doc(req.params.email).get();
-    if (!snap.exists) return res.status(404).json({ msg: "Profile not found" });
-    return res.json(snap.data());
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-};
-
-export const getAllStudents = async (req, res) => {
-  try {
-    const snap = await studentProfiles.get();
-    const students = snap.docs.map(doc => {
-      const data = doc.data();
-      return {
-        ...data,
-        id: doc.id,
-        name: data.name || doc.id.split('@')[0],
-        college: data.college || "N/A",
-        status: data.status || "Active"
-      };
+export const streamResume = asyncHandler(async (req, res) => {
+  const { stream, mimeType, sizeBytes, contentDisposition } =
+    await resumeService.getAuthorizedResumeStream({
+      targetStudentId: req.params.id,
+      caller: req.user,
     });
-    return res.json(students);
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
+
+  res.setHeader("Content-Type", mimeType);
+  if (sizeBytes) {
+    res.setHeader("Content-Length", String(sizeBytes));
   }
+  res.setHeader("Content-Disposition", contentDisposition);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, no-store");
+
+  stream.on("error", (err) => {
+    if (!res.headersSent) {
+      res.status(500).json({
+        error: { code: "STREAM_ERROR", message: "Failed to stream resume" },
+      });
+    } else {
+      res.destroy(err);
+    }
+  });
+
+  stream.pipe(res);
+});
+
+export default {
+  getProfile,
+  updateProfile,
+  getDashboard,
+  uploadResume,
+  deleteResume,
+  streamResume,
 };

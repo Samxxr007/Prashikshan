@@ -1,88 +1,60 @@
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import { users, studentProfiles, industryProfiles } from "../firebase.js";
+import * as authService from "../services/authService.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
-export const register = async (req, res) => {
-  try {
-    const { name, email, password, role } = req.body;
-    // Removed checkDbReady call to prevent production crashes
+export const register = asyncHandler(async (req, res) => {
+  const result = await authService.register(req.body);
+  res.status(201).json(result);
+});
 
-    const check = await users.doc(email).get();
-    if (check.exists) return res.status(400).json({ msg: "User exists" });
+export const login = asyncHandler(async (req, res) => {
+  const result = await authService.login(req.body);
+  res.status(200).json(result);
+});
 
-    const hash = await bcrypt.hash(password, 10);
+export const refresh = asyncHandler(async (req, res) => {
+  const result = await authService.refresh(req.body);
+  res.status(200).json(result);
+});
 
-    await users.doc(email).set({
-      name,
-      email,
-      password: hash,
-      role,
-      createdAt: Date.now()
-    });
+export const logout = asyncHandler(async (req, res) => {
+  const result = await authService.logout({
+    userId: req.user.id,
+    sessionId: req.user.sid,
+    refreshToken: req.body?.refreshToken,
+  });
+  res.status(200).json(result);
+});
 
-    if (role === "student") {
-      await studentProfiles.doc(email).set({
-        name,
-        email,
-        skills: [],
-        bio: "",
-        course: "Not Specified",
-        semester: "1",
-        college: "Prashikshan Institute",
-        status: "Active",
-        createdAt: Date.now()
-      });
-    } else if (role === "industry") {
-      await industryProfiles.doc(email).set({
-        name,
-        email,
-        company: name,
-        bio: "Company registration pending details...",
-        location: "Remote",
-        industry: "IT/Tech",
-        rating: 4.5,
-        internships: 0,
-        createdAt: Date.now()
-      });
-    }
+export const logoutAll = asyncHandler(async (req, res) => {
+  const result = await authService.logoutAll({ userId: req.user.id });
+  res.status(200).json(result);
+});
 
-    res.json({ msg: "User registered" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
+export const me = asyncHandler(async (req, res) => {
+  const result = await authService.getMe(req.user.id);
+  res.status(200).json(result);
+});
 
-export const login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    // Removed checkDbReady call to prevent production crashes
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const result = await authService.forgotPassword(req.body);
+  res.status(200).json(result);
+});
 
-    const snap = await users.doc(email).get();
-    if (!snap.exists) return res.status(400).json({ msg: "No user" });
+export const resetPassword = asyncHandler(async (req, res) => {
+  const result = await authService.resetPassword({
+    ...req.body,
+    ip: req.ip,
+  });
+  res.status(200).json(result);
+});
 
-    const user = snap.data();
-    if (!user.password) {
-      console.error("Login Error: User document missing password field for", email);
-      return res.status(500).json({ error: "User account corrupted (missing password)" });
-    }
-
-    const match = await bcrypt.compare(password, user.password);
-    if (!match) return res.status(400).json({ msg: "Wrong pass" });
-
-    if (!process.env.JWT_SECRET) {
-      console.error("Login Error: JWT_SECRET environment variable is not defined");
-      return res.status(500).json({ error: "Server configuration error (missing secret)" });
-    }
-
-    const token = jwt.sign(
-      { email: user.email, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    res.json({ token, role: user.role });
-  } catch (err) {
-    console.error("Login Internal Error:", err);
-    res.status(500).json({ error: err.message });
-  }
+export default {
+  register,
+  login,
+  refresh,
+  logout,
+  logoutAll,
+  me,
+  forgotPassword,
+  resetPassword,
 };
