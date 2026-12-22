@@ -14,7 +14,7 @@ export default function Recommendations() {
       setLoading(true);
       setError("");
       try {
-        const { data } = await apiClient.get("/recommendations");
+        const { data } = await apiClient.get("/recommend");
         if (active) setItems(Array.isArray(data) ? data : []);
       } catch (err) {
         if (active) {

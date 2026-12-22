@@ -56,6 +56,7 @@ app.use("/api/saved-opportunities", savedOpportunityRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/recommend", recommendRoutes);
+app.use("/api/recommendations", recommendRoutes);
 app.use("/api/ai", aiRoutes);
 
 app.use((req, res) => {
