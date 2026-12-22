@@ -26,7 +26,8 @@ export const listSavedRoadmaps = asyncHandler(async (req, res) => {
 });
 
 export const saveRoadmapProgress = asyncHandler(async (req, res) => {
-  const { skill, summary = "", steps } = req.body || {};
+  const { skill, summary = "", steps, prerequisites = [], freeResources = [], estimatedHours } =
+    req.body || {};
   if (!skill || !Array.isArray(steps)) {
     throw AppError.badRequest("Skill and steps array are required", "VALIDATION_ERROR");
   }
@@ -45,6 +46,9 @@ export const saveRoadmapProgress = asyncHandler(async (req, res) => {
       skillSlug,
       summary: String(summary || "").slice(0, 500),
       steps,
+      ...(Array.isArray(prerequisites) ? { prerequisites } : {}),
+      ...(Array.isArray(freeResources) ? { freeResources } : {}),
+      ...(typeof estimatedHours === "number" ? { estimatedHours } : {}),
       progressPercent,
       updatedAt: now,
     },

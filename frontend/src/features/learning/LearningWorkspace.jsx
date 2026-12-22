@@ -152,6 +152,9 @@ export default function LearningWorkspace() {
       await apiClient.post("/ai/roadmap/save", {
         skill: updated.skill,
         summary: updated.summary || "",
+        prerequisites: updated.prerequisites || [],
+        freeResources: updated.freeResources || [],
+        estimatedHours: updated.estimatedHours,
         steps: nextSteps,
       });
       await loadRoadmaps();
@@ -422,23 +425,80 @@ export default function LearningWorkspace() {
           </Card>
 
           {activeRoadmap && (
-            <Card className="p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div>
+            <Card className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="max-w-2xl">
                   <h2 className="text-lg font-semibold text-[#182230]">
                     {activeRoadmap.skill} Roadmap
                   </h2>
                   {activeRoadmap.summary && (
                     <p className="mt-1 text-sm text-[#64748B]">{activeRoadmap.summary}</p>
                   )}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[#475569]">
+                    {activeRoadmap.estimatedHours && (
+                      <Badge variant="neutral">~{activeRoadmap.estimatedHours} hrs total</Badge>
+                    )}
+                    {Array.isArray(activeRoadmap.prerequisites) &&
+                      activeRoadmap.prerequisites.length > 0 && (
+                        <span>Prerequisites: {activeRoadmap.prerequisites.join(", ")}</span>
+                      )}
+                  </div>
                 </div>
                 {savingRoadmap && <Badge variant="neutral">Saving…</Badge>}
               </div>
-              <div className="mt-4 space-y-3">
+
+              {(() => {
+                const stepsList = activeRoadmap.steps || [];
+                const done = stepsList.filter((s) => Boolean(s.isCompleted)).length;
+                const pct = stepsList.length > 0 ? Math.round((done / stepsList.length) * 100) : 0;
+                return (
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between text-xs text-[#64748B]">
+                      <span>
+                        {done} of {stepsList.length} milestones completed
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#182230]">{pct}%</span>
+                    </div>
+                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                      <div
+                        className="h-full rounded-full bg-[#2457D6] transition-all duration-300 ease-out"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {Array.isArray(activeRoadmap.freeResources) &&
+                activeRoadmap.freeResources.length > 0 && (
+                  <div className="mt-5 rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FA] p-4">
+                    <h3 className="text-xs font-semibold tracking-wide text-[#182230] uppercase">
+                      Verified Free Learning Materials
+                    </h3>
+                    <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {activeRoadmap.freeResources.map((res) => (
+                        <a
+                          key={res.url}
+                          href={res.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="card-hover flex flex-col justify-between rounded-[6px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm hover:border-[#2457D6]"
+                        >
+                          <span className="font-medium text-[#2457D6]">{res.title}</span>
+                          <span className="mt-1 text-xs text-[#64748B]">
+                            {res.type || "Resource"} · Free
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              <div className="mt-5 space-y-3">
                 {(activeRoadmap.steps || []).map((step) => (
                   <label
                     key={step.id}
-                    className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-[#E2E8F0] p-3.5 hover:bg-[#F8FAFC]"
+                    className="card-hover flex cursor-pointer items-start gap-3 rounded-[8px] border border-[#E2E8F0] p-4 hover:bg-[#F8FAFC]"
                   >
                     <input
                       type="checkbox"
@@ -446,16 +506,36 @@ export default function LearningWorkspace() {
                       onChange={() => handleToggleStep(step.id)}
                       className="mt-1 h-4 w-4 rounded text-[#2457D6]"
                     />
-                    <div className="min-w-0">
-                      <p
-                        className={`text-sm font-medium ${
-                          step.isCompleted ? "text-[#64748B] line-through" : "text-[#182230]"
-                        }`}
-                      >
-                        {step.title}
-                      </p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p
+                          className={`text-sm font-medium ${
+                            step.isCompleted ? "text-[#64748B] line-through" : "text-[#182230]"
+                          }`}
+                        >
+                          {step.title}
+                        </p>
+                        {step.estimatedHours && (
+                          <span className="text-xs text-[#64748B]">~{step.estimatedHours} hrs</span>
+                        )}
+                      </div>
                       {step.objective && (
-                        <p className="mt-0.5 text-xs text-[#64748B]">{step.objective}</p>
+                        <p className="mt-1 text-xs text-[#64748B]">{step.objective}</p>
+                      )}
+                      {Array.isArray(step.topics) && step.topics.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {step.topics.map((topic) => (
+                            <Badge key={topic} variant="neutral">
+                              {topic}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      {step.exercise && (
+                        <p className="mt-2 rounded-[6px] border border-[#E2E8F0] bg-[#F7F8FA] px-3 py-2 text-xs text-[#334155]">
+                          <span className="font-semibold text-[#182230]">Practice exercise:</span>{" "}
+                          {step.exercise}
+                        </p>
                       )}
                     </div>
                   </label>
