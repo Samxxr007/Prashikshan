@@ -23,8 +23,31 @@ export function buildInitialIndustryProfile({ userId, companyName, contactName, 
   };
 }
 
-function projectTalentProfile(profile, callerRole) {
+export function computeIndustryProfileCompletion(profile) {
+  if (!profile) return 0;
+  const checks = [
+    Boolean(String(profile.companyName || "").trim()),
+    Boolean(String(profile.industry || "").trim()),
+    Boolean(String(profile.location || "").trim()),
+    Boolean(String(profile.website || "").trim()),
+    Boolean(String(profile.bio || "").trim()),
+    Boolean(String(profile.contactName || "").trim()),
+    Boolean(String(profile.contactEmail || "").trim()),
+  ];
+  const completed = checks.filter(Boolean).length;
+  return Math.round((completed / checks.length) * 100);
+}
+
+function projectTalentProfile(profile, callerRole, { hasApplicantAccess = false } = {}) {
   const showEmail = callerRole === "admin" || Boolean(profile.privacy?.showEmailToIndustry);
+  const hasResume = Boolean(profile.resume && profile.resume.storageKey);
+  const resumeAccessible =
+    hasResume &&
+    (callerRole === "admin" ||
+      hasApplicantAccess ||
+      (profile.privacy?.profileVisibility === "employers" &&
+        profile.privacy?.showResumeToApplicantsOnly === false));
+
   return {
     userId: profile.userId || profile.id,
     name: profile.name || "",
@@ -36,12 +59,9 @@ function projectTalentProfile(profile, callerRole) {
     bio: profile.bio || "",
     skills: Array.isArray(profile.skills) ? profile.skills : [],
     verifiedSkills: Array.isArray(profile.verifiedSkills) ? profile.verifiedSkills : [],
-    hasResume: Boolean(profile.resume && profile.resume.storageKey),
-    canDownloadResume:
-      callerRole === "admin" ||
-      (profile.privacy?.profileVisibility === "employers" &&
-        profile.privacy?.showResumeToApplicantsOnly === false &&
-        Boolean(profile.resume && profile.resume.storageKey)),
+    hasResume,
+    resumeAccessible,
+    canDownloadResume: resumeAccessible,
     profileCompletion: Number(profile.profileCompletion || 0),
   };
 }
@@ -51,7 +71,10 @@ export async function getOwnProfile(userId) {
   if (!profile) {
     throw AppError.notFound("Industry profile not found", "PROFILE_NOT_FOUND");
   }
-  return profile;
+  return {
+    ...profile,
+    profileCompletion: computeIndustryProfileCompletion(profile),
+  };
 }
 
 export async function updateOwnProfile(userId, input) {
@@ -60,7 +83,7 @@ export async function updateOwnProfile(userId, input) {
     throw AppError.notFound("Industry profile not found", "PROFILE_NOT_FOUND");
   }
 
-  return industryProfileRepo.upsert(userId, {
+  const updated = await industryProfileRepo.upsert(userId, {
     ...(input.companyName !== undefined ? { companyName: input.companyName } : {}),
     ...(input.industry !== undefined ? { industry: input.industry } : {}),
     ...(input.location !== undefined ? { location: input.location } : {}),
@@ -69,32 +92,82 @@ export async function updateOwnProfile(userId, input) {
     ...(input.contactName !== undefined ? { contactName: input.contactName } : {}),
     ...(input.contactEmail !== undefined ? { contactEmail: input.contactEmail } : {}),
   });
-}
-
-export async function getDashboard(userId) {
-  const [profile, oppCounts, appCounts] = await Promise.all([
-    getOwnProfile(userId),
-    opportunityRepo.countByCompanyId(userId),
-    applicationRepo.countByCompanyId(userId),
-  ]);
 
   return {
-    verificationStatus: profile.verificationStatus || "pending",
-    opportunities: {
-      total: oppCounts.total,
-      draft: oppCounts.draft,
-      published: oppCounts.published,
-      closed: oppCounts.closed,
-      archived: oppCounts.archived,
-    },
-    applicants: {
-      total: appCounts.total,
-      active: appCounts.active,
-    },
+    ...updated,
+    profileCompletion: computeIndustryProfileCompletion(updated),
   };
 }
 
-export async function searchTalent({ q, skill, page, limit, caller }) {
+export async function getDashboard(userId) {
+  const [profile, opps, apps] = await Promise.all([
+    getOwnProfile(userId),
+    opportunityRepo.listByCompany(userId),
+    applicationRepo.listByCompany(userId),
+  ]);
+
+  const opportunityCounts = {
+    total: opps.length,
+    draft: opps.filter((o) => o.status === "draft").length,
+    published: opps.filter((o) => o.status === "published").length,
+    closed: opps.filter((o) => o.status === "closed").length,
+    archived: opps.filter((o) => o.status === "archived").length,
+  };
+
+  const applicantCounts = {
+    total: apps.length,
+    submitted: apps.filter((a) => a.status === "Submitted").length,
+    underReview: apps.filter((a) => a.status === "Under review").length,
+    shortlisted: apps.filter((a) => a.status === "Shortlisted").length,
+    accepted: apps.filter((a) => a.status === "Accepted").length,
+    rejected: apps.filter((a) => a.status === "Rejected").length,
+    withdrawn: apps.filter((a) => a.status === "Withdrawn").length,
+  };
+
+  const recentOpportunities = opps.slice(0, 5).map((opp) => ({
+    id: opp.id,
+    title: opp.title,
+    type: opp.type,
+    workMode: opp.workMode,
+    status: opp.status,
+    applicantCount: Number(opp.applicantCount || 0),
+    deadline: opp.deadline,
+    createdAt: opp.createdAt,
+  }));
+
+  const recentAppsRaw = apps.slice(0, 5);
+  const oppMap = new Map(opps.map((o) => [o.id, o]));
+  const profileMap = await studentProfileRepo.findByUserIds(
+    recentAppsRaw.map((a) => a.studentId)
+  );
+
+  const recentApplicants = recentAppsRaw.map((app) => {
+    const opp = oppMap.get(app.opportunityId);
+    const stu = profileMap.get(app.studentId);
+    return {
+      id: app.id,
+      opportunityId: app.opportunityId,
+      opportunityTitle: opp?.title || "Opportunity",
+      studentId: app.studentId,
+      studentName: stu?.name || "Student",
+      college: stu?.college || "",
+      status: app.status,
+      matchScoreSnapshot: app.matchScoreSnapshot ?? null,
+      createdAt: app.createdAt,
+    };
+  });
+
+  return {
+    verificationStatus: profile.verificationStatus || "pending",
+    profileCompletion: computeIndustryProfileCompletion(profile),
+    opportunityCounts,
+    applicantCounts,
+    recentOpportunities,
+    recentApplicants,
+  };
+}
+
+export async function listTalent(caller, { q, skill, page, limit }) {
   const result = await studentProfileRepo.listDiscoverable({ q, skill, page, limit });
   return {
     items: result.items.map((p) => projectTalentProfile(p, caller.role)),
@@ -102,7 +175,7 @@ export async function searchTalent({ q, skill, page, limit, caller }) {
   };
 }
 
-export async function getTalentById(studentId, caller) {
+export async function getTalentDetail(caller, studentId) {
   const profile = await studentProfileRepo.findByUserId(studentId);
   if (!profile) {
     throw AppError.notFound("Student profile not found", "PROFILE_NOT_FOUND");
@@ -112,14 +185,31 @@ export async function getTalentById(studentId, caller) {
     throw AppError.forbidden("This student profile is private", "PROFILE_PRIVATE");
   }
 
-  return projectTalentProfile(profile, caller.role);
+  const hasApplicantAccess =
+    caller.role === "industry"
+      ? await applicationRepo.hasNonWithdrawnApplicationFromStudentToCompany(studentId, caller.id)
+      : false;
+
+  return projectTalentProfile(profile, caller.role, { hasApplicantAccess });
+}
+
+// Legacy-named helpers preserved for internal callers
+export async function searchTalent({ q, skill, page, limit, caller }) {
+  return listTalent(caller, { q, skill, page, limit });
+}
+
+export async function getTalentById(studentId, caller) {
+  return getTalentDetail(caller, studentId);
 }
 
 export default {
   buildInitialIndustryProfile,
+  computeIndustryProfileCompletion,
   getOwnProfile,
   updateOwnProfile,
   getDashboard,
+  listTalent,
+  getTalentDetail,
   searchTalent,
   getTalentById,
 };

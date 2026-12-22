@@ -1,4 +1,5 @@
-import { studentProfiles } from "../config/firebase.js";
+import { studentProfiles, users } from "../config/firebase.js";
+import { normalizeSkill } from "../utils/skillMatcher.js";
 
 function docToProfile(doc) {
   if (!doc || !doc.exists) return null;
@@ -8,6 +9,19 @@ function docToProfile(doc) {
 export async function findByUserId(userId) {
   const doc = await studentProfiles.doc(userId).get();
   return docToProfile(doc);
+}
+
+export async function findByUserIds(userIds = []) {
+  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return new Map();
+  const docs = await Promise.all(uniqueIds.map((id) => studentProfiles.doc(id).get()));
+  const map = new Map();
+  for (const doc of docs) {
+    if (doc.exists) {
+      map.set(doc.id, { id: doc.id, ...doc.data() });
+    }
+  }
+  return map;
 }
 
 export async function upsert(userId, fields) {
@@ -34,18 +48,40 @@ export async function updateResume(userId, resumeMetadata, profileCompletion) {
   return findByUserId(userId);
 }
 
-export async function listDiscoverable({ q, skill, page = 1, limit = 20 } = {}) {
+export async function listEmployerVisible() {
   const snap = await studentProfiles.where("privacy.profileVisibility", "==", "employers").get();
-  let items = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  const profiles = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  if (profiles.length === 0) return [];
+
+  const userDocs = await Promise.all(
+    profiles.map((p) => users.doc(p.userId || p.id).get())
+  );
+
+  const activeUserIds = new Set();
+  for (const uDoc of userDocs) {
+    if (uDoc.exists && uDoc.data().status === "active") {
+      activeUserIds.add(uDoc.id);
+    }
+  }
+
+  return profiles.filter((p) => activeUserIds.has(p.userId || p.id));
+}
+
+export async function listDiscoverable({ q, skill, page = 1, limit = 20 } = {}) {
+  let items = await listEmployerVisible();
 
   if (skill && skill.trim().length > 0) {
-    const targetSkill = skill.trim().toLowerCase();
+    const targetSkill = normalizeSkill(skill);
     items = items.filter((profile) => {
       const skills = Array.isArray(profile.skills) ? profile.skills : [];
       const verified = Array.isArray(profile.verifiedSkills) ? profile.verifiedSkills : [];
       return (
-        skills.some((s) => String(s).toLowerCase() === targetSkill) ||
-        verified.some((vs) => String(vs.skill || "").toLowerCase() === targetSkill)
+        skills.some((s) => normalizeSkill(s) === targetSkill) ||
+        verified.some(
+          (vs) =>
+            vs.verificationStatus === "platform_assessed" &&
+            normalizeSkill(vs.skill) === targetSkill
+        )
       );
     });
   }
@@ -80,8 +116,10 @@ export async function countAll() {
 
 export default {
   findByUserId,
+  findByUserIds,
   upsert,
   updateResume,
+  listEmployerVisible,
   listDiscoverable,
   countAll,
 };

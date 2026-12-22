@@ -21,10 +21,11 @@ import Recommendations from "./pages/Recommendations";
 import GeminiHub from "./pages/GeminiHub";
 
 import IndustryLayout from "./layouts/IndustryLayout";
-import IndustryDashboard from "./pages/IndustryDashboard";
-import PostProject from "./pages/PostProject";
-import IndustryProfile from "./pages/IndustryProfile";
-import Students from "./pages/Students";
+import IndustryDashboard from "./features/industry/IndustryDashboard";
+import OpportunityManager from "./features/industry/OpportunityManager";
+import ApplicantReview from "./features/industry/ApplicantReview";
+import TalentDiscovery from "./features/industry/TalentDiscovery";
+import CompanyProfile from "./features/industry/CompanyProfile";
 
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -90,12 +91,43 @@ export default function App() {
                   path="/industry/dashboard"
                   element={<IndustryDashboard />}
                 />
-                <Route path="/industry/project" element={<PostProject />} />
-                <Route path="/industry/profile" element={<IndustryProfile />} />
-                <Route path="/industry/view" element={<IndustryDashboard />} />
-                <Route path="/industry/students" element={<Students />} />
-                <Route path="/industry/view/:email" element={<Students />} />
-                <Route path="/industry/companies" element={<AdminCompanies />} />
+                <Route
+                  path="/industry/opportunities"
+                  element={<OpportunityManager />}
+                />
+                <Route
+                  path="/industry/post"
+                  element={<OpportunityManager initialCreateOpen />}
+                />
+                <Route
+                  path="/industry/project"
+                  element={<Navigate to="/industry/post" replace />}
+                />
+                <Route
+                  path="/industry/view"
+                  element={<Navigate to="/industry/opportunities" replace />}
+                />
+                <Route
+                  path="/industry/opportunities/:id/applications"
+                  element={<ApplicantReview />}
+                />
+                <Route
+                  path="/industry/applicants"
+                  element={<ApplicantReview />}
+                />
+                <Route
+                  path="/industry/talent"
+                  element={<TalentDiscovery />}
+                />
+                <Route
+                  path="/industry/students"
+                  element={<Navigate to="/industry/talent" replace />}
+                />
+                <Route
+                  path="/industry/view/:email"
+                  element={<Navigate to="/industry/talent" replace />}
+                />
+                <Route path="/industry/profile" element={<CompanyProfile />} />
                 <Route
                   path="/industry/*"
                   element={<Navigate to="/industry/dashboard" replace />}

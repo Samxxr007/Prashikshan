@@ -2,6 +2,7 @@ import { db, applications, opportunities } from "../config/firebase.js";
 import { AppError } from "../utils/AppError.js";
 
 const WITHDRAWABLE_STATUSES = ["Submitted", "Under review", "Shortlisted"];
+const INDUSTRY_MUTABLE_STATUSES = ["Submitted", "Under review", "Shortlisted"];
 
 function docToApp(doc) {
   if (!doc || !doc.exists) return null;
@@ -28,6 +29,20 @@ export async function listByStudent(studentId) {
     .orderBy("createdAt", "desc")
     .get();
   return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+}
+
+export async function listByOpportunity(opportunityId) {
+  const snap = await applications.where("opportunityId", "==", opportunityId).get();
+  const list = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  list.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return list;
+}
+
+export async function listByCompany(companyId) {
+  const snap = await applications.where("companyId", "==", companyId).get();
+  const list = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  list.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return list;
 }
 
 export async function applyTransactional({
@@ -155,6 +170,77 @@ export async function withdrawTransactional({ applicationId, studentId }) {
   });
 }
 
+export async function updateStatusTransactional({
+  applicationId,
+  companyId,
+  actorId,
+  targetStatus,
+  industryNotes,
+}) {
+  const now = new Date().toISOString();
+
+  return db.runTransaction(async (tx) => {
+    const appRef = applications.doc(applicationId);
+    const appSnap = await tx.get(appRef);
+
+    if (!appSnap.exists) {
+      throw AppError.notFound("Application not found", "APPLICATION_NOT_FOUND");
+    }
+
+    const current = { id: appSnap.id, ...appSnap.data() };
+    const oppRef = opportunities.doc(current.opportunityId);
+    const oppSnap = await tx.get(oppRef);
+
+    const oppData = oppSnap.exists ? { id: oppSnap.id, ...oppSnap.data() } : null;
+    const ownerCompanyId = oppData?.companyId || current.companyId;
+
+    if (ownerCompanyId !== companyId) {
+      throw AppError.forbidden(
+        "You do not have permission to update this application",
+        "FORBIDDEN"
+      );
+    }
+
+    if (!INDUSTRY_MUTABLE_STATUSES.includes(current.status)) {
+      throw AppError.conflict(
+        `Application in status "${current.status}" cannot be transitioned to "${targetStatus}"`,
+        "INVALID_STATUS_TRANSITION"
+      );
+    }
+
+    const nextNotes =
+      industryNotes !== undefined ? industryNotes : current.industryNotes || "";
+
+    const nextHistory = [
+      ...(Array.isArray(current.statusHistory) ? current.statusHistory : []),
+      {
+        status: targetStatus,
+        changedBy: actorId,
+        changedAt: now,
+        note: industryNotes ? industryNotes : `Status updated to ${targetStatus}`,
+      },
+    ];
+
+    tx.update(appRef, {
+      status: targetStatus,
+      industryNotes: nextNotes,
+      statusHistory: nextHistory,
+      updatedAt: now,
+    });
+
+    return {
+      application: {
+        ...current,
+        status: targetStatus,
+        industryNotes: nextNotes,
+        statusHistory: nextHistory,
+        updatedAt: now,
+      },
+      opportunity: oppData,
+    };
+  });
+}
+
 export async function hasNonWithdrawnApplicationFromStudentToCompany(studentId, companyId) {
   const snap = await applications
     .where("studentId", "==", studentId)
@@ -209,8 +295,11 @@ export default {
   findByPair,
   findByOpportunityAndStudent,
   listByStudent,
+  listByOpportunity,
+  listByCompany,
   applyTransactional,
   withdrawTransactional,
+  updateStatusTransactional,
   hasNonWithdrawnApplicationFromStudentToCompany,
   countByStudentId,
   countByCompanyId,

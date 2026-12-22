@@ -2,8 +2,17 @@ import * as opportunityRepo from "../repositories/opportunityRepo.js";
 import * as applicationRepo from "../repositories/applicationRepo.js";
 import * as savedOpportunityRepo from "../repositories/savedOpportunityRepo.js";
 import * as studentProfileRepo from "../repositories/studentProfileRepo.js";
+import * as industryProfileRepo from "../repositories/industryProfileRepo.js";
 import { computeSkillMatch, normalizeSkill } from "../utils/skillMatcher.js";
 import { AppError } from "../utils/AppError.js";
+import { newId } from "../utils/uuid.js";
+
+const VALID_TRANSITIONS = {
+  draft: new Set(["draft", "published", "archived"]),
+  published: new Set(["published", "closed", "archived"]),
+  closed: new Set(["closed", "published", "archived"]),
+  archived: new Set(["archived"]),
+};
 
 export async function listOpportunities(reqUser, query) {
   const { q, type, workMode, skill, openOnly, sort, page, limit } = query;
@@ -190,7 +199,150 @@ export async function getOpportunityDetail(reqUser, opportunityId) {
   };
 }
 
+export async function listMyOpportunities(industryUserId, statusFilter) {
+  const items = await opportunityRepo.listByCompany(industryUserId, statusFilter);
+  return { items };
+}
+
+export async function createOpportunity(industryUser, payload) {
+  const industryProfile = await industryProfileRepo.findByUserId(industryUser.id);
+  const companyName = industryProfile?.companyName || industryUser.name;
+  const now = new Date().toISOString();
+
+  const dedupedSkills = Array.from(
+    new Map(
+      payload.requiredSkills
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => [s.toLowerCase(), s])
+    ).values()
+  );
+
+  if (payload.status === "published" && new Date(payload.deadline).getTime() <= Date.now()) {
+    throw AppError.badRequest(
+      "Deadline must be in the future when publishing an opportunity",
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const record = {
+    id: newId(),
+    companyId: industryUser.id,
+    companyName,
+    title: payload.title,
+    description: payload.description,
+    type: payload.type,
+    workMode: payload.workMode,
+    location: payload.location || "",
+    stipend: payload.stipend || "",
+    durationWeeks: payload.durationWeeks ?? 8,
+    requiredSkills: dedupedSkills,
+    deadline: new Date(payload.deadline).toISOString(),
+    status: payload.status || "draft",
+    moderationStatus: "approved",
+    applicantCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    publishedAt: payload.status === "published" ? now : null,
+  };
+
+  await opportunityRepo.create(record);
+  return { opportunity: record };
+}
+
+export async function updateOpportunity(industryUser, opportunityId, patch) {
+  const existing = await opportunityRepo.findById(opportunityId);
+  if (!existing) {
+    throw AppError.notFound("Opportunity not found", "OPPORTUNITY_NOT_FOUND");
+  }
+
+  if (existing.companyId !== industryUser.id) {
+    throw AppError.forbidden("You do not own this opportunity", "FORBIDDEN");
+  }
+
+  if (existing.status === "archived") {
+    throw AppError.conflict(
+      "Archived opportunities cannot be edited or reopened",
+      "INVALID_STATUS_TRANSITION"
+    );
+  }
+
+  const currentStatus = existing.status || "draft";
+  const nextStatus = patch.status || currentStatus;
+  const allowedTargets = VALID_TRANSITIONS[currentStatus] || new Set();
+
+  if (!allowedTargets.has(nextStatus)) {
+    throw AppError.conflict(
+      `Cannot transition opportunity from "${currentStatus}" to "${nextStatus}"`,
+      "INVALID_STATUS_TRANSITION"
+    );
+  }
+
+  const effectiveDeadline = patch.deadline
+    ? new Date(patch.deadline).toISOString()
+    : existing.deadline;
+
+  if (nextStatus === "published" && (!effectiveDeadline || new Date(effectiveDeadline).getTime() <= Date.now())) {
+    throw AppError.badRequest(
+      "Published opportunities must have a future deadline",
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const updates = {};
+  if (patch.title !== undefined) updates.title = patch.title;
+  if (patch.description !== undefined) updates.description = patch.description;
+  if (patch.type !== undefined) updates.type = patch.type;
+  if (patch.workMode !== undefined) updates.workMode = patch.workMode;
+  if (patch.location !== undefined) updates.location = patch.location;
+  if (patch.stipend !== undefined) updates.stipend = patch.stipend;
+  if (patch.durationWeeks !== undefined) updates.durationWeeks = patch.durationWeeks;
+  if (patch.requiredSkills !== undefined) {
+    updates.requiredSkills = Array.from(
+      new Map(
+        patch.requiredSkills
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((s) => [s.toLowerCase(), s])
+      ).values()
+    );
+  }
+  if (patch.deadline !== undefined) updates.deadline = effectiveDeadline;
+  if (patch.status !== undefined) updates.status = nextStatus;
+  if (nextStatus === "published" && !existing.publishedAt) {
+    updates.publishedAt = new Date().toISOString();
+  }
+
+  const updated = await opportunityRepo.update(opportunityId, updates);
+  return { opportunity: updated };
+}
+
+export async function deleteOpportunity(caller, opportunityId) {
+  const existing = await opportunityRepo.findById(opportunityId);
+  if (!existing) {
+    throw AppError.notFound("Opportunity not found", "OPPORTUNITY_NOT_FOUND");
+  }
+
+  const isOwner = caller.role === "industry" && existing.companyId === caller.id;
+  const isAdmin = caller.role === "admin";
+  if (!isOwner && !isAdmin) {
+    throw AppError.forbidden("You do not have permission to delete this opportunity", "FORBIDDEN");
+  }
+
+  if (existing.status === "draft") {
+    await opportunityRepo.deleteById(opportunityId);
+    return { deleted: true, archived: false, id: opportunityId };
+  }
+
+  const archived = await opportunityRepo.update(opportunityId, { status: "archived" });
+  return { deleted: false, archived: true, opportunity: archived };
+}
+
 export default {
   listOpportunities,
   getOpportunityDetail,
+  listMyOpportunities,
+  createOpportunity,
+  updateOpportunity,
+  deleteOpportunity,
 };

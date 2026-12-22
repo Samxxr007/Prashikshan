@@ -19,6 +19,11 @@ export async function update(opportunityId, fields) {
   return findById(opportunityId);
 }
 
+export async function deleteById(opportunityId) {
+  await opportunities.doc(opportunityId).delete();
+  return true;
+}
+
 export async function findById(opportunityId) {
   const doc = await opportunities.doc(opportunityId).get();
   return docToOpp(doc);
@@ -55,7 +60,17 @@ export async function listAll() {
 
 export async function findByCompanyId(companyId) {
   const snap = await opportunities.where("companyId", "==", companyId).get();
-  return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  const list = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  list.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return list;
+}
+
+export async function listByCompany(companyId, statusFilter) {
+  let list = await findByCompanyId(companyId);
+  if (statusFilter) {
+    list = list.filter((opp) => opp.status === statusFilter);
+  }
+  return list;
 }
 
 export async function countByCompanyId(companyId) {
@@ -88,11 +103,13 @@ export async function countAll() {
 export default {
   create,
   update,
+  deleteById,
   findById,
   findByIds,
   listPublishedApproved,
   listAll,
   findByCompanyId,
+  listByCompany,
   countByCompanyId,
   countAll,
 };
